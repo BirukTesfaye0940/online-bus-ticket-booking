@@ -21,19 +21,12 @@ func NewBookingHandler(service domain.BookingService) *BookingHandler {
 func (h *BookingHandler) InitiateBooking(ctx context.Context, req *pb.InitiateBookingRequest) (*pb.BookingResponse, error) {
 	b, secret, err := h.service.InitiateBooking(ctx, req.UserId, req.ScheduleId, req.SeatNumber, req.Price)
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "booking failed structurally: %v", err)
+		return nil, status.Errorf(codes.Internal, "booking failed: %v", err)
 	}
 
-	return &pb.BookingResponse{
-		Id:           b.ID,
-		UserId:       b.UserID,
-		ScheduleId:   b.ScheduleID,
-		SeatNumber:   b.SeatNumber,
-		Status:       b.Status,
-		Price:        b.Price,
-		CreatedAt:    b.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
-		ClientSecret: secret,
-	}, nil
+	res := toProtoBooking(b)
+	res.ClientSecret = secret
+	return res, nil
 }
 
 func (h *BookingHandler) ConfirmBooking(ctx context.Context, req *pb.ConfirmBookingRequest) (*pb.BookingResponse, error) {
@@ -42,15 +35,7 @@ func (h *BookingHandler) ConfirmBooking(ctx context.Context, req *pb.ConfirmBook
 		return nil, status.Errorf(codes.Internal, "confirmation failed: %v", err)
 	}
 
-	return &pb.BookingResponse{
-		Id:         b.ID,
-		UserId:     b.UserID,
-		ScheduleId: b.ScheduleID,
-		SeatNumber: b.SeatNumber,
-		Status:     b.Status,
-		Price:      b.Price,
-		CreatedAt:  b.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
-	}, nil
+	return toProtoBooking(b), nil
 }
 
 func (h *BookingHandler) CancelBooking(ctx context.Context, req *pb.CancelBookingRequest) (*pb.BookingResponse, error) {
@@ -59,15 +44,25 @@ func (h *BookingHandler) CancelBooking(ctx context.Context, req *pb.CancelBookin
 		return nil, status.Errorf(codes.Internal, "cancellation failed: %v", err)
 	}
 
-	return &pb.BookingResponse{
-		Id:         b.ID,
-		UserId:     b.UserID,
-		ScheduleId: b.ScheduleID,
-		SeatNumber: b.SeatNumber,
-		Status:     b.Status,
-		Price:      b.Price,
-		CreatedAt:  b.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
-	}, nil
+	return toProtoBooking(b), nil
+}
+
+func (h *BookingHandler) BoardPassenger(ctx context.Context, req *pb.BoardPassengerRequest) (*pb.BookingResponse, error) {
+	b, err := h.service.BoardPassenger(ctx, req.BookingId, req.StaffId)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "boarding failed: %v", err)
+	}
+
+	return toProtoBooking(b), nil
+}
+
+func (h *BookingHandler) ProxyBooking(ctx context.Context, req *pb.ProxyBookingRequest) (*pb.BookingResponse, error) {
+	b, err := h.service.ProxyBooking(ctx, req.ScheduleId, req.SeatNumber, req.PassengerName, req.PassengerPhone, req.StaffId, req.Price)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "proxy booking failed: %v", err)
+	}
+
+	return toProtoBooking(b), nil
 }
 
 func (h *BookingHandler) ListUserBookings(ctx context.Context, req *pb.ListUserBookingsRequest) (*pb.ListBookingsResponse, error) {
@@ -78,16 +73,42 @@ func (h *BookingHandler) ListUserBookings(ctx context.Context, req *pb.ListUserB
 
 	var res []*pb.BookingResponse
 	for _, b := range bookings {
-		res = append(res, &pb.BookingResponse{
-			Id:         b.ID,
-			UserId:     b.UserID,
-			ScheduleId: b.ScheduleID,
-			SeatNumber: b.SeatNumber,
-			Status:     b.Status,
-			Price:      b.Price,
-			CreatedAt:  b.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
-		})
+		res = append(res, toProtoBooking(b))
 	}
 
 	return &pb.ListBookingsResponse{Bookings: res}, nil
+}
+
+func (h *BookingHandler) GetBoardingManifest(ctx context.Context, req *pb.GetBoardingManifestRequest) (*pb.GetBoardingManifestResponse, error) {
+	bookings, err := h.service.GetBoardingManifest(ctx, req.ScheduleId)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "manifest failed: %v", err)
+	}
+
+	var passengers []*pb.PassengerInfo
+	for _, b := range bookings {
+		passengers = append(passengers, &pb.PassengerInfo{
+			BookingId:  b.ID,
+			Name:       b.PassengerName,
+			SeatNumber: b.SeatNumber,
+			Status:     b.Status,
+		})
+	}
+
+	return &pb.GetBoardingManifestResponse{
+		ScheduleId: req.ScheduleId,
+		Passengers: passengers,
+	}, nil
+}
+
+func toProtoBooking(b *domain.Booking) *pb.BookingResponse {
+	return &pb.BookingResponse{
+		Id:         b.ID,
+		UserId:     b.UserID,
+		ScheduleId: b.ScheduleID,
+		SeatNumber: b.SeatNumber,
+		Status:     b.Status,
+		Price:      b.Price,
+		CreatedAt:  b.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+	}
 }

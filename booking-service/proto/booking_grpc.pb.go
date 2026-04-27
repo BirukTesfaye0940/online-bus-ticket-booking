@@ -19,10 +19,13 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	BookingService_InitiateBooking_FullMethodName  = "/booking.BookingService/InitiateBooking"
-	BookingService_ConfirmBooking_FullMethodName   = "/booking.BookingService/ConfirmBooking"
-	BookingService_CancelBooking_FullMethodName    = "/booking.BookingService/CancelBooking"
-	BookingService_ListUserBookings_FullMethodName = "/booking.BookingService/ListUserBookings"
+	BookingService_InitiateBooking_FullMethodName     = "/booking.BookingService/InitiateBooking"
+	BookingService_ConfirmBooking_FullMethodName      = "/booking.BookingService/ConfirmBooking"
+	BookingService_BoardPassenger_FullMethodName      = "/booking.BookingService/BoardPassenger"
+	BookingService_ProxyBooking_FullMethodName        = "/booking.BookingService/ProxyBooking"
+	BookingService_CancelBooking_FullMethodName       = "/booking.BookingService/CancelBooking"
+	BookingService_ListUserBookings_FullMethodName    = "/booking.BookingService/ListUserBookings"
+	BookingService_GetBoardingManifest_FullMethodName = "/booking.BookingService/GetBoardingManifest"
 )
 
 // BookingServiceClient is the client API for BookingService service.
@@ -31,8 +34,11 @@ const (
 type BookingServiceClient interface {
 	InitiateBooking(ctx context.Context, in *InitiateBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error)
 	ConfirmBooking(ctx context.Context, in *ConfirmBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error)
+	BoardPassenger(ctx context.Context, in *BoardPassengerRequest, opts ...grpc.CallOption) (*BookingResponse, error)
+	ProxyBooking(ctx context.Context, in *ProxyBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error)
 	CancelBooking(ctx context.Context, in *CancelBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error)
 	ListUserBookings(ctx context.Context, in *ListUserBookingsRequest, opts ...grpc.CallOption) (*ListBookingsResponse, error)
+	GetBoardingManifest(ctx context.Context, in *GetBoardingManifestRequest, opts ...grpc.CallOption) (*GetBoardingManifestResponse, error)
 }
 
 type bookingServiceClient struct {
@@ -63,6 +69,26 @@ func (c *bookingServiceClient) ConfirmBooking(ctx context.Context, in *ConfirmBo
 	return out, nil
 }
 
+func (c *bookingServiceClient) BoardPassenger(ctx context.Context, in *BoardPassengerRequest, opts ...grpc.CallOption) (*BookingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BookingResponse)
+	err := c.cc.Invoke(ctx, BookingService_BoardPassenger_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *bookingServiceClient) ProxyBooking(ctx context.Context, in *ProxyBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BookingResponse)
+	err := c.cc.Invoke(ctx, BookingService_ProxyBooking_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *bookingServiceClient) CancelBooking(ctx context.Context, in *CancelBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(BookingResponse)
@@ -83,14 +109,27 @@ func (c *bookingServiceClient) ListUserBookings(ctx context.Context, in *ListUse
 	return out, nil
 }
 
+func (c *bookingServiceClient) GetBoardingManifest(ctx context.Context, in *GetBoardingManifestRequest, opts ...grpc.CallOption) (*GetBoardingManifestResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetBoardingManifestResponse)
+	err := c.cc.Invoke(ctx, BookingService_GetBoardingManifest_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // BookingServiceServer is the server API for BookingService service.
 // All implementations must embed UnimplementedBookingServiceServer
 // for forward compatibility.
 type BookingServiceServer interface {
 	InitiateBooking(context.Context, *InitiateBookingRequest) (*BookingResponse, error)
 	ConfirmBooking(context.Context, *ConfirmBookingRequest) (*BookingResponse, error)
+	BoardPassenger(context.Context, *BoardPassengerRequest) (*BookingResponse, error)
+	ProxyBooking(context.Context, *ProxyBookingRequest) (*BookingResponse, error)
 	CancelBooking(context.Context, *CancelBookingRequest) (*BookingResponse, error)
 	ListUserBookings(context.Context, *ListUserBookingsRequest) (*ListBookingsResponse, error)
+	GetBoardingManifest(context.Context, *GetBoardingManifestRequest) (*GetBoardingManifestResponse, error)
 	mustEmbedUnimplementedBookingServiceServer()
 }
 
@@ -107,11 +146,20 @@ func (UnimplementedBookingServiceServer) InitiateBooking(context.Context, *Initi
 func (UnimplementedBookingServiceServer) ConfirmBooking(context.Context, *ConfirmBookingRequest) (*BookingResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ConfirmBooking not implemented")
 }
+func (UnimplementedBookingServiceServer) BoardPassenger(context.Context, *BoardPassengerRequest) (*BookingResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method BoardPassenger not implemented")
+}
+func (UnimplementedBookingServiceServer) ProxyBooking(context.Context, *ProxyBookingRequest) (*BookingResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ProxyBooking not implemented")
+}
 func (UnimplementedBookingServiceServer) CancelBooking(context.Context, *CancelBookingRequest) (*BookingResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CancelBooking not implemented")
 }
 func (UnimplementedBookingServiceServer) ListUserBookings(context.Context, *ListUserBookingsRequest) (*ListBookingsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListUserBookings not implemented")
+}
+func (UnimplementedBookingServiceServer) GetBoardingManifest(context.Context, *GetBoardingManifestRequest) (*GetBoardingManifestResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetBoardingManifest not implemented")
 }
 func (UnimplementedBookingServiceServer) mustEmbedUnimplementedBookingServiceServer() {}
 func (UnimplementedBookingServiceServer) testEmbeddedByValue()                        {}
@@ -170,6 +218,42 @@ func _BookingService_ConfirmBooking_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _BookingService_BoardPassenger_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BoardPassengerRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BookingServiceServer).BoardPassenger(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BookingService_BoardPassenger_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BookingServiceServer).BoardPassenger(ctx, req.(*BoardPassengerRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BookingService_ProxyBooking_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ProxyBookingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BookingServiceServer).ProxyBooking(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BookingService_ProxyBooking_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BookingServiceServer).ProxyBooking(ctx, req.(*ProxyBookingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _BookingService_CancelBooking_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CancelBookingRequest)
 	if err := dec(in); err != nil {
@@ -206,6 +290,24 @@ func _BookingService_ListUserBookings_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _BookingService_GetBoardingManifest_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetBoardingManifestRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BookingServiceServer).GetBoardingManifest(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BookingService_GetBoardingManifest_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BookingServiceServer).GetBoardingManifest(ctx, req.(*GetBoardingManifestRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // BookingService_ServiceDesc is the grpc.ServiceDesc for BookingService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -222,12 +324,24 @@ var BookingService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _BookingService_ConfirmBooking_Handler,
 		},
 		{
+			MethodName: "BoardPassenger",
+			Handler:    _BookingService_BoardPassenger_Handler,
+		},
+		{
+			MethodName: "ProxyBooking",
+			Handler:    _BookingService_ProxyBooking_Handler,
+		},
+		{
 			MethodName: "CancelBooking",
 			Handler:    _BookingService_CancelBooking_Handler,
 		},
 		{
 			MethodName: "ListUserBookings",
 			Handler:    _BookingService_ListUserBookings_Handler,
+		},
+		{
+			MethodName: "GetBoardingManifest",
+			Handler:    _BookingService_GetBoardingManifest_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

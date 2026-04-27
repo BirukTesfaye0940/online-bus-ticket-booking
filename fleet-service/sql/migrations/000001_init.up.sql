@@ -3,6 +3,7 @@ CREATE TABLE buses (
     plate_number VARCHAR(20) NOT NULL UNIQUE,
     operator_name VARCHAR(100) NOT NULL,
     capacity INT NOT NULL,
+    company_id UUID NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
@@ -13,6 +14,7 @@ CREATE TABLE routes (
     destination VARCHAR(100) NOT NULL,
     distance_km INT NOT NULL,
     estimated_duration_mins INT NOT NULL,
+    company_id UUID NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );

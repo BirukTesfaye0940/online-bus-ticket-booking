@@ -19,11 +19,12 @@ func NewFleetRepository(q *Queries) domain.FleetRepository {
 	}
 }
 
-func (r *fleetRepository) CreateBus(ctx context.Context, plate string, operator string, capacity int32) (*domain.Bus, error) {
+func (r *fleetRepository) CreateBus(ctx context.Context, plate string, operator string, capacity int32, companyID string) (*domain.Bus, error) {
 	bus, err := r.queries.CreateBus(ctx, CreateBusParams{
 		PlateNumber:  plate,
 		OperatorName: operator,
 		Capacity:     capacity,
+		CompanyID:    r.stringToUUID(companyID),
 	})
 	if err != nil {
 		return nil, err
@@ -34,6 +35,7 @@ func (r *fleetRepository) CreateBus(ctx context.Context, plate string, operator 
 		PlateNumber:  bus.PlateNumber,
 		OperatorName: bus.OperatorName,
 		Capacity:     bus.Capacity,
+		CompanyID:    r.uuidToString(bus.CompanyID),
 		CreatedAt:    bus.CreatedAt.Time,
 		UpdatedAt:    bus.UpdatedAt.Time,
 	}, nil
@@ -55,6 +57,7 @@ func (r *fleetRepository) ListBuses(ctx context.Context, limit, offset int32) ([
 			PlateNumber:  bus.PlateNumber,
 			OperatorName: bus.OperatorName,
 			Capacity:     bus.Capacity,
+			CompanyID:    r.uuidToString(bus.CompanyID),
 			CreatedAt:    bus.CreatedAt.Time,
 			UpdatedAt:    bus.UpdatedAt.Time,
 		}
@@ -68,6 +71,7 @@ func (r *fleetRepository) CreateRoute(ctx context.Context, req *domain.Route) (*
 		Destination:           req.Destination,
 		DistanceKm:            req.DistanceKm,
 		EstimatedDurationMins: req.EstimatedDurationMins,
+		CompanyID:             r.stringToUUID(req.CompanyID),
 	})
 	if err != nil {
 		return nil, err
@@ -79,6 +83,7 @@ func (r *fleetRepository) CreateRoute(ctx context.Context, req *domain.Route) (*
 		Destination:           route.Destination,
 		DistanceKm:            route.DistanceKm,
 		EstimatedDurationMins: route.EstimatedDurationMins,
+		CompanyID:             r.uuidToString(route.CompanyID),
 		CreatedAt:             route.CreatedAt.Time,
 		UpdatedAt:             route.UpdatedAt.Time,
 	}, nil
@@ -101,6 +106,7 @@ func (r *fleetRepository) ListRoutes(ctx context.Context, limit, offset int32) (
 			Destination:           route.Destination,
 			DistanceKm:            route.DistanceKm,
 			EstimatedDurationMins: route.EstimatedDurationMins,
+			CompanyID:             r.uuidToString(route.CompanyID),
 			CreatedAt:             route.CreatedAt.Time,
 			UpdatedAt:             route.UpdatedAt.Time,
 		}

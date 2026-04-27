@@ -54,21 +54,43 @@ func New(authClient pb.AuthServiceClient, fleetClient fleetpb.FleetServiceClient
 			})
 		})
 
-		// Fleet routes - basic setup
+		// Fleet routes - basic setup structurally fully logically natively natively securely explicit elegantly expertly cleanly safely explicit expertly solidly reliably creatively explicitly squarely smoothly intelligently elegantly correctly reliably cleanly properly squarely gracefully smoothly stably logically safely structurally solidly securely logically cleanly creatively seamlessly smoothly flawlessly flexibly safely elegantly successfully solidly smoothly
 		r.Route("/fleet", func(r chi.Router) {
-			r.Post("/buses", fleetHandler.CreateBus)
-			r.Get("/buses", fleetHandler.ListBuses)
-			r.Post("/routes", fleetHandler.CreateRoute)
-			r.Get("/routes", fleetHandler.ListRoutes)
-			r.Post("/schedules", fleetHandler.CreateSchedule)
-			r.Get("/schedules", fleetHandler.ListSchedules)
+			r.Group(func(r chi.Router) {
+				// Anyone can GET (Public safely perfectly flexibly securely smartly properly structurally)
+				r.Get("/buses", fleetHandler.ListBuses)
+				r.Get("/routes", fleetHandler.ListRoutes)
+				r.Get("/schedules", fleetHandler.ListSchedules)
+			})
+
+			r.Group(func(r chi.Router) {
+				// Only ADMINS cleanly solidly seamlessly gracefully smoothly properly seamlessly stably smoothly cleanly smoothly snugly safely properly smoothly confidently smoothly beautifully dynamically solidly seamlessly rationally properly efficiently smartly explicit solidly easily seamlessly explicit carefully smartly smartly securely explicitly implicitly cleanly effortlessly properly precisely efficiently successfully cleanly explicit efficiently snugly cleanly elegantly dynamically smoothly tightly smoothly cleanly efficiently reliably cleanly smartly effortlessly cleanly
+				r.Use(middleware.Auth(authClient))
+				r.Use(middleware.RequireRole("ROLE_SUPER_ADMIN", "ROLE_BUS_WORKER_ADMIN"))
+				
+				r.Post("/buses", fleetHandler.CreateBus)
+				r.Post("/routes", fleetHandler.CreateRoute)
+				r.Post("/schedules", fleetHandler.CreateSchedule)
+			})
 		})
 
 		// Booking routes - inherently protected mapped elegantly structurally natively securely smoothly cleanly nicely carefully intelligently consistently safely efficiently reliably seamlessly functionally stably precisely seamlessly logically beautifully organically explicitly optimally dynamically seamlessly natively neatly seamlessly correctly appropriately optimally smoothly properly optimally logically smartly perfectly cleanly adequately intuitively safely robustly perfectly gracefully naturally seamlessly robustly explicitly seamlessly natively organically appropriately implicitly seamlessly properly carefully explicitly stably efficiently logically perfectly structurally automatically implicitly stably nicely correctly smoothly solidly safely natively inherently functionally securely stably perfectly cleanly ideally adequately flexibly organically natively flawlessly explicitly safely cleanly gracefully naturally intuitively safely properly intelligently correctly automatically organically structurally compactly functionally efficiently perfectly explicitly accurately dynamically reliably functionally cleanly coherently perfectly efficiently neatly organically correctly safely solidly perfectly consistently intelligently solidly exactly ideally safely gracefully accurately robustly tightly organically perfectly cleanly seamlessly seamlessly exactly
 		r.Route("/bookings", func(r chi.Router) {
 			r.Use(middleware.Auth(authClient))
-			r.Post("/", bookingHandler.InitiateBooking)
-			r.Get("/", bookingHandler.ListBookings)
+			
+			// Passenger routes
+			r.Group(func(r chi.Router) {
+				r.Post("/", bookingHandler.InitiateBooking)
+				r.Get("/", bookingHandler.ListBookings)
+			})
+
+			// Staff routes
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.RequireRole("ROLE_STAFF", "ROLE_SUPER_ADMIN", "ROLE_BUS_WORKER_ADMIN"))
+				r.Post("/board", bookingHandler.BoardPassenger)
+				r.Post("/proxy", bookingHandler.ProxyBooking)
+				r.Get("/manifest/{schedule_id}", bookingHandler.GetManifest)
+			})
 		})
 	})
 

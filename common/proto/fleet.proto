@@ -25,12 +25,14 @@ message BusResponse {
   string plate_number = 2;
   string operator_name = 3;
   int32 capacity = 4;
+  string company_id = 5;
 }
 
 message CreateBusRequest {
   string plate_number = 1;
   string operator_name = 2;
   int32 capacity = 3;
+  string company_id = 4;
 }
 
 message ListBusesRequest {
@@ -48,6 +50,7 @@ message RouteResponse {
   string destination = 3;
   int32 distance_km = 4;
   int32 estimated_duration_mins = 5;
+  string company_id = 6;
 }
 
 message CreateRouteRequest {
@@ -55,6 +58,7 @@ message CreateRouteRequest {
   string destination = 2;
   int32 distance_km = 3;
   int32 estimated_duration_mins = 4;
+  string company_id = 5;
 }
 
 message ListRoutesRequest {

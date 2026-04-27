@@ -21,6 +21,306 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type BoardPassengerRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	BookingId     string                 `protobuf:"bytes,1,opt,name=booking_id,json=bookingId,proto3" json:"booking_id,omitempty"`
+	StaffId       string                 `protobuf:"bytes,2,opt,name=staff_id,json=staffId,proto3" json:"staff_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BoardPassengerRequest) Reset() {
+	*x = BoardPassengerRequest{}
+	mi := &file_booking_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BoardPassengerRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BoardPassengerRequest) ProtoMessage() {}
+
+func (x *BoardPassengerRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_booking_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BoardPassengerRequest.ProtoReflect.Descriptor instead.
+func (*BoardPassengerRequest) Descriptor() ([]byte, []int) {
+	return file_booking_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *BoardPassengerRequest) GetBookingId() string {
+	if x != nil {
+		return x.BookingId
+	}
+	return ""
+}
+
+func (x *BoardPassengerRequest) GetStaffId() string {
+	if x != nil {
+		return x.StaffId
+	}
+	return ""
+}
+
+type ProxyBookingRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	ScheduleId     string                 `protobuf:"bytes,1,opt,name=schedule_id,json=scheduleId,proto3" json:"schedule_id,omitempty"`
+	SeatNumber     string                 `protobuf:"bytes,2,opt,name=seat_number,json=seatNumber,proto3" json:"seat_number,omitempty"`
+	PassengerName  string                 `protobuf:"bytes,3,opt,name=passenger_name,json=passengerName,proto3" json:"passenger_name,omitempty"`
+	PassengerPhone string                 `protobuf:"bytes,4,opt,name=passenger_phone,json=passengerPhone,proto3" json:"passenger_phone,omitempty"`
+	StaffId        string                 `protobuf:"bytes,5,opt,name=staff_id,json=staffId,proto3" json:"staff_id,omitempty"`
+	Price          float64                `protobuf:"fixed64,6,opt,name=price,proto3" json:"price,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ProxyBookingRequest) Reset() {
+	*x = ProxyBookingRequest{}
+	mi := &file_booking_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProxyBookingRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProxyBookingRequest) ProtoMessage() {}
+
+func (x *ProxyBookingRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_booking_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProxyBookingRequest.ProtoReflect.Descriptor instead.
+func (*ProxyBookingRequest) Descriptor() ([]byte, []int) {
+	return file_booking_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *ProxyBookingRequest) GetScheduleId() string {
+	if x != nil {
+		return x.ScheduleId
+	}
+	return ""
+}
+
+func (x *ProxyBookingRequest) GetSeatNumber() string {
+	if x != nil {
+		return x.SeatNumber
+	}
+	return ""
+}
+
+func (x *ProxyBookingRequest) GetPassengerName() string {
+	if x != nil {
+		return x.PassengerName
+	}
+	return ""
+}
+
+func (x *ProxyBookingRequest) GetPassengerPhone() string {
+	if x != nil {
+		return x.PassengerPhone
+	}
+	return ""
+}
+
+func (x *ProxyBookingRequest) GetStaffId() string {
+	if x != nil {
+		return x.StaffId
+	}
+	return ""
+}
+
+func (x *ProxyBookingRequest) GetPrice() float64 {
+	if x != nil {
+		return x.Price
+	}
+	return 0
+}
+
+type GetBoardingManifestRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ScheduleId    string                 `protobuf:"bytes,1,opt,name=schedule_id,json=scheduleId,proto3" json:"schedule_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetBoardingManifestRequest) Reset() {
+	*x = GetBoardingManifestRequest{}
+	mi := &file_booking_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetBoardingManifestRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetBoardingManifestRequest) ProtoMessage() {}
+
+func (x *GetBoardingManifestRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_booking_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetBoardingManifestRequest.ProtoReflect.Descriptor instead.
+func (*GetBoardingManifestRequest) Descriptor() ([]byte, []int) {
+	return file_booking_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *GetBoardingManifestRequest) GetScheduleId() string {
+	if x != nil {
+		return x.ScheduleId
+	}
+	return ""
+}
+
+type PassengerInfo struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	BookingId     string                 `protobuf:"bytes,1,opt,name=booking_id,json=bookingId,proto3" json:"booking_id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	SeatNumber    string                 `protobuf:"bytes,3,opt,name=seat_number,json=seatNumber,proto3" json:"seat_number,omitempty"`
+	Status        string                 `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PassengerInfo) Reset() {
+	*x = PassengerInfo{}
+	mi := &file_booking_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PassengerInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PassengerInfo) ProtoMessage() {}
+
+func (x *PassengerInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_booking_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PassengerInfo.ProtoReflect.Descriptor instead.
+func (*PassengerInfo) Descriptor() ([]byte, []int) {
+	return file_booking_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *PassengerInfo) GetBookingId() string {
+	if x != nil {
+		return x.BookingId
+	}
+	return ""
+}
+
+func (x *PassengerInfo) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *PassengerInfo) GetSeatNumber() string {
+	if x != nil {
+		return x.SeatNumber
+	}
+	return ""
+}
+
+func (x *PassengerInfo) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+type GetBoardingManifestResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ScheduleId    string                 `protobuf:"bytes,1,opt,name=schedule_id,json=scheduleId,proto3" json:"schedule_id,omitempty"`
+	Passengers    []*PassengerInfo       `protobuf:"bytes,2,rep,name=passengers,proto3" json:"passengers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetBoardingManifestResponse) Reset() {
+	*x = GetBoardingManifestResponse{}
+	mi := &file_booking_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetBoardingManifestResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetBoardingManifestResponse) ProtoMessage() {}
+
+func (x *GetBoardingManifestResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_booking_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetBoardingManifestResponse.ProtoReflect.Descriptor instead.
+func (*GetBoardingManifestResponse) Descriptor() ([]byte, []int) {
+	return file_booking_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *GetBoardingManifestResponse) GetScheduleId() string {
+	if x != nil {
+		return x.ScheduleId
+	}
+	return ""
+}
+
+func (x *GetBoardingManifestResponse) GetPassengers() []*PassengerInfo {
+	if x != nil {
+		return x.Passengers
+	}
+	return nil
+}
+
 type InitiateBookingRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
@@ -33,7 +333,7 @@ type InitiateBookingRequest struct {
 
 func (x *InitiateBookingRequest) Reset() {
 	*x = InitiateBookingRequest{}
-	mi := &file_booking_proto_msgTypes[0]
+	mi := &file_booking_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -45,7 +345,7 @@ func (x *InitiateBookingRequest) String() string {
 func (*InitiateBookingRequest) ProtoMessage() {}
 
 func (x *InitiateBookingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_booking_proto_msgTypes[0]
+	mi := &file_booking_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -58,7 +358,7 @@ func (x *InitiateBookingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InitiateBookingRequest.ProtoReflect.Descriptor instead.
 func (*InitiateBookingRequest) Descriptor() ([]byte, []int) {
-	return file_booking_proto_rawDescGZIP(), []int{0}
+	return file_booking_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *InitiateBookingRequest) GetUserId() string {
@@ -99,7 +399,7 @@ type ConfirmBookingRequest struct {
 
 func (x *ConfirmBookingRequest) Reset() {
 	*x = ConfirmBookingRequest{}
-	mi := &file_booking_proto_msgTypes[1]
+	mi := &file_booking_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -111,7 +411,7 @@ func (x *ConfirmBookingRequest) String() string {
 func (*ConfirmBookingRequest) ProtoMessage() {}
 
 func (x *ConfirmBookingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_booking_proto_msgTypes[1]
+	mi := &file_booking_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -124,7 +424,7 @@ func (x *ConfirmBookingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfirmBookingRequest.ProtoReflect.Descriptor instead.
 func (*ConfirmBookingRequest) Descriptor() ([]byte, []int) {
-	return file_booking_proto_rawDescGZIP(), []int{1}
+	return file_booking_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ConfirmBookingRequest) GetBookingId() string {
@@ -151,7 +451,7 @@ type CancelBookingRequest struct {
 
 func (x *CancelBookingRequest) Reset() {
 	*x = CancelBookingRequest{}
-	mi := &file_booking_proto_msgTypes[2]
+	mi := &file_booking_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -163,7 +463,7 @@ func (x *CancelBookingRequest) String() string {
 func (*CancelBookingRequest) ProtoMessage() {}
 
 func (x *CancelBookingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_booking_proto_msgTypes[2]
+	mi := &file_booking_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -176,7 +476,7 @@ func (x *CancelBookingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelBookingRequest.ProtoReflect.Descriptor instead.
 func (*CancelBookingRequest) Descriptor() ([]byte, []int) {
-	return file_booking_proto_rawDescGZIP(), []int{2}
+	return file_booking_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *CancelBookingRequest) GetBookingId() string {
@@ -204,7 +504,7 @@ type ListUserBookingsRequest struct {
 
 func (x *ListUserBookingsRequest) Reset() {
 	*x = ListUserBookingsRequest{}
-	mi := &file_booking_proto_msgTypes[3]
+	mi := &file_booking_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -216,7 +516,7 @@ func (x *ListUserBookingsRequest) String() string {
 func (*ListUserBookingsRequest) ProtoMessage() {}
 
 func (x *ListUserBookingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_booking_proto_msgTypes[3]
+	mi := &file_booking_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -229,7 +529,7 @@ func (x *ListUserBookingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUserBookingsRequest.ProtoReflect.Descriptor instead.
 func (*ListUserBookingsRequest) Descriptor() ([]byte, []int) {
-	return file_booking_proto_rawDescGZIP(), []int{3}
+	return file_booking_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ListUserBookingsRequest) GetUserId() string {
@@ -269,7 +569,7 @@ type BookingResponse struct {
 
 func (x *BookingResponse) Reset() {
 	*x = BookingResponse{}
-	mi := &file_booking_proto_msgTypes[4]
+	mi := &file_booking_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -281,7 +581,7 @@ func (x *BookingResponse) String() string {
 func (*BookingResponse) ProtoMessage() {}
 
 func (x *BookingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_booking_proto_msgTypes[4]
+	mi := &file_booking_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -294,7 +594,7 @@ func (x *BookingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BookingResponse.ProtoReflect.Descriptor instead.
 func (*BookingResponse) Descriptor() ([]byte, []int) {
-	return file_booking_proto_rawDescGZIP(), []int{4}
+	return file_booking_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *BookingResponse) GetId() string {
@@ -362,7 +662,7 @@ type ListBookingsResponse struct {
 
 func (x *ListBookingsResponse) Reset() {
 	*x = ListBookingsResponse{}
-	mi := &file_booking_proto_msgTypes[5]
+	mi := &file_booking_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -374,7 +674,7 @@ func (x *ListBookingsResponse) String() string {
 func (*ListBookingsResponse) ProtoMessage() {}
 
 func (x *ListBookingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_booking_proto_msgTypes[5]
+	mi := &file_booking_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -387,7 +687,7 @@ func (x *ListBookingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBookingsResponse.ProtoReflect.Descriptor instead.
 func (*ListBookingsResponse) Descriptor() ([]byte, []int) {
-	return file_booking_proto_rawDescGZIP(), []int{5}
+	return file_booking_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ListBookingsResponse) GetBookings() []*BookingResponse {
@@ -401,7 +701,36 @@ var File_booking_proto protoreflect.FileDescriptor
 
 const file_booking_proto_rawDesc = "" +
 	"\n" +
-	"\rbooking.proto\x12\abooking\"\x89\x01\n" +
+	"\rbooking.proto\x12\abooking\"Q\n" +
+	"\x15BoardPassengerRequest\x12\x1d\n" +
+	"\n" +
+	"booking_id\x18\x01 \x01(\tR\tbookingId\x12\x19\n" +
+	"\bstaff_id\x18\x02 \x01(\tR\astaffId\"\xd8\x01\n" +
+	"\x13ProxyBookingRequest\x12\x1f\n" +
+	"\vschedule_id\x18\x01 \x01(\tR\n" +
+	"scheduleId\x12\x1f\n" +
+	"\vseat_number\x18\x02 \x01(\tR\n" +
+	"seatNumber\x12%\n" +
+	"\x0epassenger_name\x18\x03 \x01(\tR\rpassengerName\x12'\n" +
+	"\x0fpassenger_phone\x18\x04 \x01(\tR\x0epassengerPhone\x12\x19\n" +
+	"\bstaff_id\x18\x05 \x01(\tR\astaffId\x12\x14\n" +
+	"\x05price\x18\x06 \x01(\x01R\x05price\"=\n" +
+	"\x1aGetBoardingManifestRequest\x12\x1f\n" +
+	"\vschedule_id\x18\x01 \x01(\tR\n" +
+	"scheduleId\"{\n" +
+	"\rPassengerInfo\x12\x1d\n" +
+	"\n" +
+	"booking_id\x18\x01 \x01(\tR\tbookingId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1f\n" +
+	"\vseat_number\x18\x03 \x01(\tR\n" +
+	"seatNumber\x12\x16\n" +
+	"\x06status\x18\x04 \x01(\tR\x06status\"v\n" +
+	"\x1bGetBoardingManifestResponse\x12\x1f\n" +
+	"\vschedule_id\x18\x01 \x01(\tR\n" +
+	"scheduleId\x126\n" +
+	"\n" +
+	"passengers\x18\x02 \x03(\v2\x16.booking.PassengerInfoR\n" +
+	"passengers\"\x89\x01\n" +
 	"\x16InitiateBookingRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1f\n" +
 	"\vschedule_id\x18\x02 \x01(\tR\n" +
@@ -434,12 +763,15 @@ const file_booking_proto_rawDesc = "" +
 	"created_at\x18\a \x01(\tR\tcreatedAt\x12#\n" +
 	"\rclient_secret\x18\b \x01(\tR\fclientSecret\"L\n" +
 	"\x14ListBookingsResponse\x124\n" +
-	"\bbookings\x18\x01 \x03(\v2\x18.booking.BookingResponseR\bbookings2\xc9\x02\n" +
+	"\bbookings\x18\x01 \x03(\v2\x18.booking.BookingResponseR\bbookings2\xbf\x04\n" +
 	"\x0eBookingService\x12L\n" +
 	"\x0fInitiateBooking\x12\x1f.booking.InitiateBookingRequest\x1a\x18.booking.BookingResponse\x12J\n" +
-	"\x0eConfirmBooking\x12\x1e.booking.ConfirmBookingRequest\x1a\x18.booking.BookingResponse\x12H\n" +
+	"\x0eConfirmBooking\x12\x1e.booking.ConfirmBookingRequest\x1a\x18.booking.BookingResponse\x12J\n" +
+	"\x0eBoardPassenger\x12\x1e.booking.BoardPassengerRequest\x1a\x18.booking.BookingResponse\x12F\n" +
+	"\fProxyBooking\x12\x1c.booking.ProxyBookingRequest\x1a\x18.booking.BookingResponse\x12H\n" +
 	"\rCancelBooking\x12\x1d.booking.CancelBookingRequest\x1a\x18.booking.BookingResponse\x12S\n" +
-	"\x10ListUserBookings\x12 .booking.ListUserBookingsRequest\x1a\x1d.booking.ListBookingsResponseB3Z1github.com/biruk/bus-ticket/booking-service/protob\x06proto3"
+	"\x10ListUserBookings\x12 .booking.ListUserBookingsRequest\x1a\x1d.booking.ListBookingsResponse\x12`\n" +
+	"\x13GetBoardingManifest\x12#.booking.GetBoardingManifestRequest\x1a$.booking.GetBoardingManifestResponseB3Z1github.com/biruk/bus-ticket/booking-service/protob\x06proto3"
 
 var (
 	file_booking_proto_rawDescOnce sync.Once
@@ -453,30 +785,42 @@ func file_booking_proto_rawDescGZIP() []byte {
 	return file_booking_proto_rawDescData
 }
 
-var file_booking_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_booking_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_booking_proto_goTypes = []any{
-	(*InitiateBookingRequest)(nil),  // 0: booking.InitiateBookingRequest
-	(*ConfirmBookingRequest)(nil),   // 1: booking.ConfirmBookingRequest
-	(*CancelBookingRequest)(nil),    // 2: booking.CancelBookingRequest
-	(*ListUserBookingsRequest)(nil), // 3: booking.ListUserBookingsRequest
-	(*BookingResponse)(nil),         // 4: booking.BookingResponse
-	(*ListBookingsResponse)(nil),    // 5: booking.ListBookingsResponse
+	(*BoardPassengerRequest)(nil),       // 0: booking.BoardPassengerRequest
+	(*ProxyBookingRequest)(nil),         // 1: booking.ProxyBookingRequest
+	(*GetBoardingManifestRequest)(nil),  // 2: booking.GetBoardingManifestRequest
+	(*PassengerInfo)(nil),               // 3: booking.PassengerInfo
+	(*GetBoardingManifestResponse)(nil), // 4: booking.GetBoardingManifestResponse
+	(*InitiateBookingRequest)(nil),      // 5: booking.InitiateBookingRequest
+	(*ConfirmBookingRequest)(nil),       // 6: booking.ConfirmBookingRequest
+	(*CancelBookingRequest)(nil),        // 7: booking.CancelBookingRequest
+	(*ListUserBookingsRequest)(nil),     // 8: booking.ListUserBookingsRequest
+	(*BookingResponse)(nil),             // 9: booking.BookingResponse
+	(*ListBookingsResponse)(nil),        // 10: booking.ListBookingsResponse
 }
 var file_booking_proto_depIdxs = []int32{
-	4, // 0: booking.ListBookingsResponse.bookings:type_name -> booking.BookingResponse
-	0, // 1: booking.BookingService.InitiateBooking:input_type -> booking.InitiateBookingRequest
-	1, // 2: booking.BookingService.ConfirmBooking:input_type -> booking.ConfirmBookingRequest
-	2, // 3: booking.BookingService.CancelBooking:input_type -> booking.CancelBookingRequest
-	3, // 4: booking.BookingService.ListUserBookings:input_type -> booking.ListUserBookingsRequest
-	4, // 5: booking.BookingService.InitiateBooking:output_type -> booking.BookingResponse
-	4, // 6: booking.BookingService.ConfirmBooking:output_type -> booking.BookingResponse
-	4, // 7: booking.BookingService.CancelBooking:output_type -> booking.BookingResponse
-	5, // 8: booking.BookingService.ListUserBookings:output_type -> booking.ListBookingsResponse
-	5, // [5:9] is the sub-list for method output_type
-	1, // [1:5] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	3,  // 0: booking.GetBoardingManifestResponse.passengers:type_name -> booking.PassengerInfo
+	9,  // 1: booking.ListBookingsResponse.bookings:type_name -> booking.BookingResponse
+	5,  // 2: booking.BookingService.InitiateBooking:input_type -> booking.InitiateBookingRequest
+	6,  // 3: booking.BookingService.ConfirmBooking:input_type -> booking.ConfirmBookingRequest
+	0,  // 4: booking.BookingService.BoardPassenger:input_type -> booking.BoardPassengerRequest
+	1,  // 5: booking.BookingService.ProxyBooking:input_type -> booking.ProxyBookingRequest
+	7,  // 6: booking.BookingService.CancelBooking:input_type -> booking.CancelBookingRequest
+	8,  // 7: booking.BookingService.ListUserBookings:input_type -> booking.ListUserBookingsRequest
+	2,  // 8: booking.BookingService.GetBoardingManifest:input_type -> booking.GetBoardingManifestRequest
+	9,  // 9: booking.BookingService.InitiateBooking:output_type -> booking.BookingResponse
+	9,  // 10: booking.BookingService.ConfirmBooking:output_type -> booking.BookingResponse
+	9,  // 11: booking.BookingService.BoardPassenger:output_type -> booking.BookingResponse
+	9,  // 12: booking.BookingService.ProxyBooking:output_type -> booking.BookingResponse
+	9,  // 13: booking.BookingService.CancelBooking:output_type -> booking.BookingResponse
+	10, // 14: booking.BookingService.ListUserBookings:output_type -> booking.ListBookingsResponse
+	4,  // 15: booking.BookingService.GetBoardingManifest:output_type -> booking.GetBoardingManifestResponse
+	9,  // [9:16] is the sub-list for method output_type
+	2,  // [2:9] is the sub-list for method input_type
+	2,  // [2:2] is the sub-list for extension type_name
+	2,  // [2:2] is the sub-list for extension extendee
+	0,  // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_booking_proto_init() }
@@ -490,7 +834,7 @@ func file_booking_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_booking_proto_rawDesc), len(file_booking_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -23,6 +23,7 @@ type User struct {
 	FullName     string
 	PhoneNumber  string
 	Role         Role
+	CompanyID    uuid.UUID
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
 }
@@ -36,7 +37,7 @@ type UserRepository interface {
 }
 
 type AuthService interface {
-	Register(ctx context.Context, email, password, fullName, phoneNumber string, role Role) (*User, string, error)
+	Register(ctx context.Context, email, password, fullName, phoneNumber string, role Role, companyID uuid.UUID) (*User, string, error)
 	Login(ctx context.Context, email, password string) (*User, string, error)
-	ValidateToken(ctx context.Context, token string) (uuid.UUID, Role, error)
+	ValidateToken(ctx context.Context, token string) (uuid.UUID, Role, uuid.UUID, error)
 }

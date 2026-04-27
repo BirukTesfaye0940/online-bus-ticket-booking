@@ -1,8 +1,8 @@
 -- name: CreateBus :one
 INSERT INTO buses (
-    plate_number, operator_name, capacity
+    plate_number, operator_name, capacity, company_id
 ) VALUES (
-    $1, $2, $3
+    $1, $2, $3, $4
 ) RETURNING *;
 
 -- name: GetBus :one
@@ -16,9 +16,9 @@ LIMIT $1 OFFSET $2;
 
 -- name: CreateRoute :one
 INSERT INTO routes (
-    origin, destination, distance_km, estimated_duration_mins
+    origin, destination, distance_km, estimated_duration_mins, company_id
 ) VALUES (
-    $1, $2, $3, $4
+    $1, $2, $3, $4, $5
 ) RETURNING *;
 
 -- name: GetRoute :one

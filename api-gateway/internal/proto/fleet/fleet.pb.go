@@ -27,6 +27,7 @@ type BusResponse struct {
 	PlateNumber   string                 `protobuf:"bytes,2,opt,name=plate_number,json=plateNumber,proto3" json:"plate_number,omitempty"`
 	OperatorName  string                 `protobuf:"bytes,3,opt,name=operator_name,json=operatorName,proto3" json:"operator_name,omitempty"`
 	Capacity      int32                  `protobuf:"varint,4,opt,name=capacity,proto3" json:"capacity,omitempty"`
+	CompanyId     string                 `protobuf:"bytes,5,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -89,11 +90,19 @@ func (x *BusResponse) GetCapacity() int32 {
 	return 0
 }
 
+func (x *BusResponse) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
 type CreateBusRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	PlateNumber   string                 `protobuf:"bytes,1,opt,name=plate_number,json=plateNumber,proto3" json:"plate_number,omitempty"`
 	OperatorName  string                 `protobuf:"bytes,2,opt,name=operator_name,json=operatorName,proto3" json:"operator_name,omitempty"`
 	Capacity      int32                  `protobuf:"varint,3,opt,name=capacity,proto3" json:"capacity,omitempty"`
+	CompanyId     string                 `protobuf:"bytes,4,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -147,6 +156,13 @@ func (x *CreateBusRequest) GetCapacity() int32 {
 		return x.Capacity
 	}
 	return 0
+}
+
+func (x *CreateBusRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
 }
 
 type ListBusesRequest struct {
@@ -252,6 +268,7 @@ type RouteResponse struct {
 	Destination           string                 `protobuf:"bytes,3,opt,name=destination,proto3" json:"destination,omitempty"`
 	DistanceKm            int32                  `protobuf:"varint,4,opt,name=distance_km,json=distanceKm,proto3" json:"distance_km,omitempty"`
 	EstimatedDurationMins int32                  `protobuf:"varint,5,opt,name=estimated_duration_mins,json=estimatedDurationMins,proto3" json:"estimated_duration_mins,omitempty"`
+	CompanyId             string                 `protobuf:"bytes,6,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache
 }
@@ -321,12 +338,20 @@ func (x *RouteResponse) GetEstimatedDurationMins() int32 {
 	return 0
 }
 
+func (x *RouteResponse) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
 type CreateRouteRequest struct {
 	state                 protoimpl.MessageState `protogen:"open.v1"`
 	Origin                string                 `protobuf:"bytes,1,opt,name=origin,proto3" json:"origin,omitempty"`
 	Destination           string                 `protobuf:"bytes,2,opt,name=destination,proto3" json:"destination,omitempty"`
 	DistanceKm            int32                  `protobuf:"varint,3,opt,name=distance_km,json=distanceKm,proto3" json:"distance_km,omitempty"`
 	EstimatedDurationMins int32                  `protobuf:"varint,4,opt,name=estimated_duration_mins,json=estimatedDurationMins,proto3" json:"estimated_duration_mins,omitempty"`
+	CompanyId             string                 `protobuf:"bytes,5,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache
 }
@@ -387,6 +412,13 @@ func (x *CreateRouteRequest) GetEstimatedDurationMins() int32 {
 		return x.EstimatedDurationMins
 	}
 	return 0
+}
+
+func (x *CreateRouteRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
 }
 
 type ListRoutesRequest struct {
@@ -1105,34 +1137,42 @@ var File_fleet_proto protoreflect.FileDescriptor
 
 const file_fleet_proto_rawDesc = "" +
 	"\n" +
-	"\vfleet.proto\x12\x05fleet\"\x81\x01\n" +
+	"\vfleet.proto\x12\x05fleet\"\xa0\x01\n" +
 	"\vBusResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
 	"\fplate_number\x18\x02 \x01(\tR\vplateNumber\x12#\n" +
 	"\roperator_name\x18\x03 \x01(\tR\foperatorName\x12\x1a\n" +
-	"\bcapacity\x18\x04 \x01(\x05R\bcapacity\"v\n" +
+	"\bcapacity\x18\x04 \x01(\x05R\bcapacity\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x05 \x01(\tR\tcompanyId\"\x95\x01\n" +
 	"\x10CreateBusRequest\x12!\n" +
 	"\fplate_number\x18\x01 \x01(\tR\vplateNumber\x12#\n" +
 	"\roperator_name\x18\x02 \x01(\tR\foperatorName\x12\x1a\n" +
-	"\bcapacity\x18\x03 \x01(\x05R\bcapacity\"@\n" +
+	"\bcapacity\x18\x03 \x01(\x05R\bcapacity\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x04 \x01(\tR\tcompanyId\"@\n" +
 	"\x10ListBusesRequest\x12\x14\n" +
 	"\x05limit\x18\x01 \x01(\x05R\x05limit\x12\x16\n" +
 	"\x06offset\x18\x02 \x01(\x05R\x06offset\"=\n" +
 	"\x11ListBusesResponse\x12(\n" +
-	"\x05buses\x18\x01 \x03(\v2\x12.fleet.BusResponseR\x05buses\"\xb2\x01\n" +
+	"\x05buses\x18\x01 \x03(\v2\x12.fleet.BusResponseR\x05buses\"\xd1\x01\n" +
 	"\rRouteResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06origin\x18\x02 \x01(\tR\x06origin\x12 \n" +
 	"\vdestination\x18\x03 \x01(\tR\vdestination\x12\x1f\n" +
 	"\vdistance_km\x18\x04 \x01(\x05R\n" +
 	"distanceKm\x126\n" +
-	"\x17estimated_duration_mins\x18\x05 \x01(\x05R\x15estimatedDurationMins\"\xa7\x01\n" +
+	"\x17estimated_duration_mins\x18\x05 \x01(\x05R\x15estimatedDurationMins\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x06 \x01(\tR\tcompanyId\"\xc6\x01\n" +
 	"\x12CreateRouteRequest\x12\x16\n" +
 	"\x06origin\x18\x01 \x01(\tR\x06origin\x12 \n" +
 	"\vdestination\x18\x02 \x01(\tR\vdestination\x12\x1f\n" +
 	"\vdistance_km\x18\x03 \x01(\x05R\n" +
 	"distanceKm\x126\n" +
-	"\x17estimated_duration_mins\x18\x04 \x01(\x05R\x15estimatedDurationMins\"A\n" +
+	"\x17estimated_duration_mins\x18\x04 \x01(\x05R\x15estimatedDurationMins\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x05 \x01(\tR\tcompanyId\"A\n" +
 	"\x11ListRoutesRequest\x12\x14\n" +
 	"\x05limit\x18\x01 \x01(\x05R\x05limit\x12\x16\n" +
 	"\x06offset\x18\x02 \x01(\x05R\x06offset\"B\n" +

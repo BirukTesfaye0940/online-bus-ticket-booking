@@ -13,6 +13,7 @@ type Bus struct {
 	PlateNumber  string
 	OperatorName string
 	Capacity     int32
+	CompanyID    pgtype.UUID
 	CreatedAt    pgtype.Timestamptz
 	UpdatedAt    pgtype.Timestamptz
 }
@@ -23,6 +24,7 @@ type Route struct {
 	Destination           string
 	DistanceKm            int32
 	EstimatedDurationMins int32
+	CompanyID             pgtype.UUID
 	CreatedAt             pgtype.Timestamptz
 	UpdatedAt             pgtype.Timestamptz
 }

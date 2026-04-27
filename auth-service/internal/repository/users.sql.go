@@ -17,10 +17,11 @@ INSERT INTO users (
     password_hash,
     full_name,
     phone_number,
-    role
+    role,
+    company_id
 ) VALUES (
-    $1, $2, $3, $4, $5
-) RETURNING id, email, password_hash, full_name, phone_number, role, created_at, updated_at
+    $1, $2, $3, $4, $5, $6
+) RETURNING id, email, password_hash, full_name, phone_number, role, created_at, updated_at, company_id
 `
 
 type CreateUserParams struct {
@@ -29,6 +30,7 @@ type CreateUserParams struct {
 	FullName     string
 	PhoneNumber  string
 	Role         string
+	CompanyID    pgtype.UUID
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
@@ -38,6 +40,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		arg.FullName,
 		arg.PhoneNumber,
 		arg.Role,
+		arg.CompanyID,
 	)
 	var i User
 	err := row.Scan(
@@ -49,6 +52,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.Role,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.CompanyID,
 	)
 	return i, err
 }
@@ -64,7 +68,7 @@ func (q *Queries) DeleteUser(ctx context.Context, id pgtype.UUID) error {
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, password_hash, full_name, phone_number, role, created_at, updated_at FROM users
+SELECT id, email, password_hash, full_name, phone_number, role, created_at, updated_at, company_id FROM users
 WHERE email = $1 LIMIT 1
 `
 
@@ -80,12 +84,13 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.Role,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.CompanyID,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, password_hash, full_name, phone_number, role, created_at, updated_at FROM users
+SELECT id, email, password_hash, full_name, phone_number, role, created_at, updated_at, company_id FROM users
 WHERE id = $1 LIMIT 1
 `
 
@@ -101,6 +106,7 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 		&i.Role,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.CompanyID,
 	)
 	return i, err
 }
@@ -113,7 +119,7 @@ SET
     role = COALESCE($4, role),
     updated_at = CURRENT_TIMESTAMP
 WHERE id = $1
-RETURNING id, email, password_hash, full_name, phone_number, role, created_at, updated_at
+RETURNING id, email, password_hash, full_name, phone_number, role, created_at, updated_at, company_id
 `
 
 type UpdateUserParams struct {
@@ -140,6 +146,7 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 		&i.Role,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.CompanyID,
 	)
 	return i, err
 }

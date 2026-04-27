@@ -9,12 +9,17 @@ import (
 )
 
 type Booking struct {
-	ID         pgtype.UUID
-	UserID     pgtype.UUID
-	ScheduleID pgtype.UUID
-	SeatNumber string
-	Status     string
-	Price      pgtype.Numeric
-	CreatedAt  pgtype.Timestamptz
-	UpdatedAt  pgtype.Timestamptz
+	ID             pgtype.UUID
+	UserID         pgtype.UUID
+	ScheduleID     pgtype.UUID
+	SeatNumber     string
+	Status         string
+	Price          pgtype.Numeric
+	CreatedAt      pgtype.Timestamptz
+	UpdatedAt      pgtype.Timestamptz
+	PassengerName  pgtype.Text
+	PassengerPhone pgtype.Text
+	ProxyBookedBy  pgtype.UUID
+	BoardedAt      pgtype.Timestamptz
+	BoardedBy      pgtype.UUID
 }

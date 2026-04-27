@@ -13,26 +13,33 @@ import (
 
 const createBus = `-- name: CreateBus :one
 INSERT INTO buses (
-    plate_number, operator_name, capacity
+    plate_number, operator_name, capacity, company_id
 ) VALUES (
-    $1, $2, $3
-) RETURNING id, plate_number, operator_name, capacity, created_at, updated_at
+    $1, $2, $3, $4
+) RETURNING id, plate_number, operator_name, capacity, company_id, created_at, updated_at
 `
 
 type CreateBusParams struct {
 	PlateNumber  string
 	OperatorName string
 	Capacity     int32
+	CompanyID    pgtype.UUID
 }
 
 func (q *Queries) CreateBus(ctx context.Context, arg CreateBusParams) (Bus, error) {
-	row := q.db.QueryRow(ctx, createBus, arg.PlateNumber, arg.OperatorName, arg.Capacity)
+	row := q.db.QueryRow(ctx, createBus,
+		arg.PlateNumber,
+		arg.OperatorName,
+		arg.Capacity,
+		arg.CompanyID,
+	)
 	var i Bus
 	err := row.Scan(
 		&i.ID,
 		&i.PlateNumber,
 		&i.OperatorName,
 		&i.Capacity,
+		&i.CompanyID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -41,10 +48,10 @@ func (q *Queries) CreateBus(ctx context.Context, arg CreateBusParams) (Bus, erro
 
 const createRoute = `-- name: CreateRoute :one
 INSERT INTO routes (
-    origin, destination, distance_km, estimated_duration_mins
+    origin, destination, distance_km, estimated_duration_mins, company_id
 ) VALUES (
-    $1, $2, $3, $4
-) RETURNING id, origin, destination, distance_km, estimated_duration_mins, created_at, updated_at
+    $1, $2, $3, $4, $5
+) RETURNING id, origin, destination, distance_km, estimated_duration_mins, company_id, created_at, updated_at
 `
 
 type CreateRouteParams struct {
@@ -52,6 +59,7 @@ type CreateRouteParams struct {
 	Destination           string
 	DistanceKm            int32
 	EstimatedDurationMins int32
+	CompanyID             pgtype.UUID
 }
 
 func (q *Queries) CreateRoute(ctx context.Context, arg CreateRouteParams) (Route, error) {
@@ -60,6 +68,7 @@ func (q *Queries) CreateRoute(ctx context.Context, arg CreateRouteParams) (Route
 		arg.Destination,
 		arg.DistanceKm,
 		arg.EstimatedDurationMins,
+		arg.CompanyID,
 	)
 	var i Route
 	err := row.Scan(
@@ -68,6 +77,7 @@ func (q *Queries) CreateRoute(ctx context.Context, arg CreateRouteParams) (Route
 		&i.Destination,
 		&i.DistanceKm,
 		&i.EstimatedDurationMins,
+		&i.CompanyID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -150,7 +160,7 @@ func (q *Queries) CreateSeatLayout(ctx context.Context, arg CreateSeatLayoutPara
 }
 
 const getBus = `-- name: GetBus :one
-SELECT id, plate_number, operator_name, capacity, created_at, updated_at FROM buses
+SELECT id, plate_number, operator_name, capacity, company_id, created_at, updated_at FROM buses
 WHERE id = $1 LIMIT 1
 `
 
@@ -162,6 +172,7 @@ func (q *Queries) GetBus(ctx context.Context, id pgtype.UUID) (Bus, error) {
 		&i.PlateNumber,
 		&i.OperatorName,
 		&i.Capacity,
+		&i.CompanyID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -169,7 +180,7 @@ func (q *Queries) GetBus(ctx context.Context, id pgtype.UUID) (Bus, error) {
 }
 
 const getRoute = `-- name: GetRoute :one
-SELECT id, origin, destination, distance_km, estimated_duration_mins, created_at, updated_at FROM routes
+SELECT id, origin, destination, distance_km, estimated_duration_mins, company_id, created_at, updated_at FROM routes
 WHERE id = $1 LIMIT 1
 `
 
@@ -182,6 +193,7 @@ func (q *Queries) GetRoute(ctx context.Context, id pgtype.UUID) (Route, error) {
 		&i.Destination,
 		&i.DistanceKm,
 		&i.EstimatedDurationMins,
+		&i.CompanyID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -243,7 +255,7 @@ func (q *Queries) ListBusSeats(ctx context.Context, busID pgtype.UUID) ([]SeatLa
 }
 
 const listBuses = `-- name: ListBuses :many
-SELECT id, plate_number, operator_name, capacity, created_at, updated_at FROM buses
+SELECT id, plate_number, operator_name, capacity, company_id, created_at, updated_at FROM buses
 ORDER BY created_at DESC
 LIMIT $1 OFFSET $2
 `
@@ -267,6 +279,7 @@ func (q *Queries) ListBuses(ctx context.Context, arg ListBusesParams) ([]Bus, er
 			&i.PlateNumber,
 			&i.OperatorName,
 			&i.Capacity,
+			&i.CompanyID,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -281,7 +294,7 @@ func (q *Queries) ListBuses(ctx context.Context, arg ListBusesParams) ([]Bus, er
 }
 
 const listRoutes = `-- name: ListRoutes :many
-SELECT id, origin, destination, distance_km, estimated_duration_mins, created_at, updated_at FROM routes
+SELECT id, origin, destination, distance_km, estimated_duration_mins, company_id, created_at, updated_at FROM routes
 ORDER BY created_at DESC
 LIMIT $1 OFFSET $2
 `
@@ -306,6 +319,7 @@ func (q *Queries) ListRoutes(ctx context.Context, arg ListRoutesParams) ([]Route
 			&i.Destination,
 			&i.DistanceKm,
 			&i.EstimatedDurationMins,
+			&i.CompanyID,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {

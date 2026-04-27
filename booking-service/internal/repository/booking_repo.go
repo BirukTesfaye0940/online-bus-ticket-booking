@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/biruk/bus-ticket/booking-service/internal/domain"
 	"github.com/google/uuid"
@@ -16,34 +17,25 @@ func NewBookingRepository(q *Queries) domain.BookingRepository {
 	return &bookingRepository{queries: q}
 }
 
-func (r *bookingRepository) CreateBooking(ctx context.Context, userID, scheduleID, seatNumber, status string, price float64) (*domain.Booking, error) {
+func (r *bookingRepository) CreateBooking(ctx context.Context, userID, scheduleID, seatNumber, status string, price float64, passengerName, passengerPhone, proxyBookedBy string) (*domain.Booking, error) {
 	numericPrice := pgtype.Numeric{}
-	// Basic float implementation explicitly bound
-	_ = numericPrice.Scan(float32(price))
+	_ = numericPrice.Scan(fmt.Sprintf("%f", price))
 
 	b, err := r.queries.CreateBooking(ctx, CreateBookingParams{
-		UserID:     r.stringToUUID(userID),
-		ScheduleID: r.stringToUUID(scheduleID),
-		SeatNumber: seatNumber,
-		Status:     status,
-		Price:      numericPrice,
+		UserID:         r.stringToUUID(userID),
+		ScheduleID:     r.stringToUUID(scheduleID),
+		SeatNumber:     seatNumber,
+		Status:         status,
+		Price:          numericPrice,
+		PassengerName:  pgtype.Text{String: passengerName, Valid: passengerName != ""},
+		PassengerPhone: pgtype.Text{String: passengerPhone, Valid: passengerPhone != ""},
+		ProxyBookedBy:  r.stringToUUID(proxyBookedBy),
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	p, _ := b.Price.Float64Value()
-
-	return &domain.Booking{
-		ID:         r.uuidToString(b.ID),
-		UserID:     r.uuidToString(b.UserID),
-		ScheduleID: r.uuidToString(b.ScheduleID),
-		SeatNumber: b.SeatNumber,
-		Status:     b.Status,
-		Price:      p.Float64,
-		CreatedAt:  b.CreatedAt.Time,
-		UpdatedAt:  b.UpdatedAt.Time,
-	}, nil
+	return r.toDomainBooking(b), nil
 }
 
 func (r *bookingRepository) UpdateBookingStatus(ctx context.Context, bookingID string, status string) (*domain.Booking, error) {
@@ -55,18 +47,19 @@ func (r *bookingRepository) UpdateBookingStatus(ctx context.Context, bookingID s
 		return nil, err
 	}
 
-	p, _ := b.Price.Float64Value()
+	return r.toDomainBooking(b), nil
+}
 
-	return &domain.Booking{
-		ID:         r.uuidToString(b.ID),
-		UserID:     r.uuidToString(b.UserID),
-		ScheduleID: r.uuidToString(b.ScheduleID),
-		SeatNumber: b.SeatNumber,
-		Status:     b.Status,
-		Price:      p.Float64,
-		CreatedAt:  b.CreatedAt.Time,
-		UpdatedAt:  b.UpdatedAt.Time,
-	}, nil
+func (r *bookingRepository) BoardPassenger(ctx context.Context, bookingID, staffID string) (*domain.Booking, error) {
+	b, err := r.queries.BoardPassenger(ctx, BoardPassengerParams{
+		ID:        r.stringToUUID(bookingID),
+		BoardedBy: r.stringToUUID(staffID),
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return r.toDomainBooking(b), nil
 }
 
 func (r *bookingRepository) ListUserBookings(ctx context.Context, userID string, limit, offset int32) ([]*domain.Booking, error) {
@@ -81,20 +74,43 @@ func (r *bookingRepository) ListUserBookings(ctx context.Context, userID string,
 
 	res := make([]*domain.Booking, len(bookings))
 	for i, b := range bookings {
-		p, _ := b.Price.Float64Value()
-		res[i] = &domain.Booking{
-			ID:         r.uuidToString(b.ID),
-			UserID:     r.uuidToString(b.UserID),
-			ScheduleID: r.uuidToString(b.ScheduleID),
-			SeatNumber: b.SeatNumber,
-			Status:     b.Status,
-			Price:      p.Float64,
-			CreatedAt:  b.CreatedAt.Time,
-			UpdatedAt:  b.UpdatedAt.Time,
-		}
+		res[i] = r.toDomainBooking(b)
 	}
 
 	return res, nil
+}
+
+func (r *bookingRepository) GetBoardingManifest(ctx context.Context, scheduleID string) ([]*domain.Booking, error) {
+	bookings, err := r.queries.GetBoardingManifest(ctx, r.stringToUUID(scheduleID))
+	if err != nil {
+		return nil, err
+	}
+
+	res := make([]*domain.Booking, len(bookings))
+	for i, b := range bookings {
+		res[i] = r.toDomainBooking(b)
+	}
+
+	return res, nil
+}
+
+func (r *bookingRepository) toDomainBooking(b Booking) *domain.Booking {
+	p, _ := b.Price.Float64Value()
+	return &domain.Booking{
+		ID:             r.uuidToString(b.ID),
+		UserID:         r.uuidToString(b.UserID),
+		ScheduleID:     r.uuidToString(b.ScheduleID),
+		SeatNumber:     b.SeatNumber,
+		Status:         b.Status,
+		Price:          p.Float64,
+		PassengerName:  b.PassengerName.String,
+		PassengerPhone: b.PassengerPhone.String,
+		ProxyBookedBy:  r.uuidToString(b.ProxyBookedBy),
+		BoardedAt:      b.BoardedAt.Time,
+		BoardedBy:      r.uuidToString(b.BoardedBy),
+		CreatedAt:      b.CreatedAt.Time,
+		UpdatedAt:      b.UpdatedAt.Time,
+	}
 }
 
 func (r *bookingRepository) uuidToString(id pgtype.UUID) string {

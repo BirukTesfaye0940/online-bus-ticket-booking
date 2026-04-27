@@ -25,8 +25,9 @@ message User {
   string full_name = 3;
   string phone_number = 4;
   Role role = 5;
-  string created_at = 6;
-  string updated_at = 7;
+  string company_id = 6;
+  string created_at = 7;
+  string updated_at = 8;
 }
 
 message RegisterRequest {
@@ -34,7 +35,8 @@ message RegisterRequest {
   string password = 2;
   string full_name = 3;
   string phone_number = 4;
-  Role role = 5; // Restricted: usually defaults to PASSENGER, or requires higher role to create STAFF/ADMIN
+  Role role = 5;
+  string company_id = 6;
 }
 
 message RegisterResponse {
@@ -59,6 +61,7 @@ message ValidateTokenResponse {
   bool valid = 1;
   string user_id = 2;
   Role role = 3;
+  string company_id = 4;
 }
 
 message GetUserRequest {

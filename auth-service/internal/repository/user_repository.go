@@ -25,6 +25,7 @@ func (r *userRepository) CreateUser(ctx context.Context, u *domain.User) (*domai
 		FullName:     u.FullName,
 		PhoneNumber:  u.PhoneNumber,
 		Role:         string(u.Role),
+		CompanyID:    pgtype.UUID{Bytes: u.CompanyID, Valid: u.CompanyID != uuid.Nil},
 	}
 
 	user, err := r.queries.CreateUser(ctx, params)
@@ -90,6 +91,7 @@ func toDomainUser(u User) *domain.User {
 		FullName:     u.FullName,
 		PhoneNumber:  u.PhoneNumber,
 		Role:         domain.Role(u.Role),
+		CompanyID:    uuid.UUID(u.CompanyID.Bytes),
 		CreatedAt:    u.CreatedAt.Time,
 		UpdatedAt:    u.UpdatedAt.Time,
 	}

@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/biruk/bus-ticket/api-gateway/internal/middleware"
 	pb "github.com/biruk/bus-ticket/api-gateway/internal/proto/fleet"
 )
 
@@ -49,10 +50,13 @@ func (h *FleetHandler) CreateBus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	companyID, _ := r.Context().Value(middleware.CompanyIDKey).(string)
+
 	resp, err := h.fleetClient.CreateBus(r.Context(), &pb.CreateBusRequest{
 		PlateNumber:  req.PlateNumber,
 		OperatorName: req.OperatorName,
 		Capacity:     req.Capacity,
+		CompanyId:    companyID,
 	})
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
@@ -91,11 +95,14 @@ func (h *FleetHandler) CreateRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	companyID, _ := r.Context().Value(middleware.CompanyIDKey).(string)
+
 	resp, err := h.fleetClient.CreateRoute(r.Context(), &pb.CreateRouteRequest{
 		Origin:                req.Origin,
 		Destination:           req.Destination,
 		DistanceKm:            req.DistanceKm,
 		EstimatedDurationMins: req.EstimatedDurationMins,
+		CompanyId:             companyID,
 	})
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})

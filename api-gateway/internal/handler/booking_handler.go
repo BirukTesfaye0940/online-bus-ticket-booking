@@ -7,6 +7,7 @@ import (
 
 	"github.com/biruk/bus-ticket/api-gateway/internal/middleware"
 	pb "github.com/biruk/bus-ticket/api-gateway/internal/proto/booking"
+	"github.com/go-chi/chi/v5"
 )
 
 type BookingHandler struct {
@@ -21,6 +22,18 @@ type initiateBookingRequest struct {
 	ScheduleId string  `json:"schedule_id"`
 	SeatNumber string  `json:"seat_number"`
 	Price      float64 `json:"price"`
+}
+
+type boardPassengerRequest struct {
+	BookingId string `json:"booking_id"`
+}
+
+type proxyBookingRequest struct {
+	ScheduleId     string  `json:"schedule_id"`
+	SeatNumber     string  `json:"seat_number"`
+	PassengerName  string  `json:"passenger_name"`
+	PassengerPhone string  `json:"passenger_phone"`
+	Price          float64 `json:"price"`
 }
 
 func (h *BookingHandler) InitiateBooking(w http.ResponseWriter, r *http.Request) {
@@ -65,7 +78,7 @@ func (h *BookingHandler) ListBookings(w http.ResponseWriter, r *http.Request) {
 
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok {
-		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Authentication required securely explicit"})
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Authentication required"})
 		return
 	}
 
@@ -75,6 +88,70 @@ func (h *BookingHandler) ListBookings(w http.ResponseWriter, r *http.Request) {
 		Offset: int32(offset),
 	})
 
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	writeProtoJSON(w, http.StatusOK, resp)
+}
+
+func (h *BookingHandler) BoardPassenger(w http.ResponseWriter, r *http.Request) {
+	var req boardPassengerRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"})
+		return
+	}
+
+	staffID, _ := r.Context().Value(middleware.UserIDKey).(string)
+
+	resp, err := h.bookingClient.BoardPassenger(r.Context(), &pb.BoardPassengerRequest{
+		BookingId: req.BookingId,
+		StaffId:   staffID,
+	})
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	writeProtoJSON(w, http.StatusOK, resp)
+}
+
+func (h *BookingHandler) ProxyBooking(w http.ResponseWriter, r *http.Request) {
+	var req proxyBookingRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"})
+		return
+	}
+
+	staffID, _ := r.Context().Value(middleware.UserIDKey).(string)
+
+	resp, err := h.bookingClient.ProxyBooking(r.Context(), &pb.ProxyBookingRequest{
+		ScheduleId:     req.ScheduleId,
+		SeatNumber:     req.SeatNumber,
+		PassengerName:  req.PassengerName,
+		PassengerPhone: req.PassengerPhone,
+		StaffId:        staffID,
+		Price:          req.Price,
+	})
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	writeProtoJSON(w, http.StatusCreated, resp)
+}
+
+func (h *BookingHandler) GetManifest(w http.ResponseWriter, r *http.Request) {
+	scheduleID := chi.URLParam(r, "schedule_id")
+	if scheduleID == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "missing schedule_id"})
+		return
+	}
+
+	resp, err := h.bookingClient.GetBoardingManifest(r.Context(), &pb.GetBoardingManifestRequest{
+		ScheduleId: scheduleID,
+	})
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return

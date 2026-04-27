@@ -16,8 +16,8 @@ func NewFleetService(repo domain.FleetRepository) domain.FleetService {
 	}
 }
 
-func (s *fleetService) CreateBus(ctx context.Context, plate string, operator string, capacity int32) (*domain.Bus, error) {
-	return s.repo.CreateBus(ctx, plate, operator, capacity)
+func (s *fleetService) CreateBus(ctx context.Context, plate string, operator string, capacity int32, companyID string) (*domain.Bus, error) {
+	return s.repo.CreateBus(ctx, plate, operator, capacity, companyID)
 }
 
 func (s *fleetService) ListBuses(ctx context.Context, limit, offset int32) ([]*domain.Bus, error) {

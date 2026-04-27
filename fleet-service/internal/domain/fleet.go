@@ -10,6 +10,7 @@ type Bus struct {
 	PlateNumber  string    `json:"plate_number"`
 	OperatorName string    `json:"operator_name"`
 	Capacity     int32     `json:"capacity"`
+	CompanyID    string    `json:"company_id"`
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
 }
@@ -20,6 +21,7 @@ type Route struct {
 	Destination           string    `json:"destination"`
 	DistanceKm            int32     `json:"distance_km"`
 	EstimatedDurationMins int32     `json:"estimated_duration_mins"`
+	CompanyID             string    `json:"company_id"`
 	CreatedAt             time.Time `json:"created_at"`
 	UpdatedAt             time.Time `json:"updated_at"`
 }
@@ -46,7 +48,7 @@ type SeatLayout struct {
 }
 
 type FleetRepository interface {
-	CreateBus(ctx context.Context, plate string, operator string, capacity int32) (*Bus, error)
+	CreateBus(ctx context.Context, plate string, operator string, capacity int32, companyID string) (*Bus, error)
 	ListBuses(ctx context.Context, limit, offset int32) ([]*Bus, error)
 	
 	CreateRoute(ctx context.Context, req *Route) (*Route, error)
@@ -60,7 +62,7 @@ type FleetRepository interface {
 }
 
 type FleetService interface {
-	CreateBus(ctx context.Context, plate string, operator string, capacity int32) (*Bus, error)
+	CreateBus(ctx context.Context, plate string, operator string, capacity int32, companyID string) (*Bus, error)
 	ListBuses(ctx context.Context, limit, offset int32) ([]*Bus, error)
 	
 	CreateRoute(ctx context.Context, req *Route) (*Route, error)

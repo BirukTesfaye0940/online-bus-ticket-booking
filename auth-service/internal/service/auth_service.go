@@ -14,8 +14,9 @@ import (
 
 type claims struct {
 	jwt.RegisteredClaims
-	UserID uuid.UUID   `json:"user_id"`
-	Role   domain.Role `json:"role"`
+	UserID    uuid.UUID   `json:"user_id"`
+	Role      domain.Role `json:"role"`
+	CompanyID uuid.UUID   `json:"company_id"`
 }
 
 type authService struct {
@@ -32,7 +33,7 @@ func NewAuthService(repo domain.UserRepository, jwtSecret string, tokenDuration 
 	}
 }
 
-func (s *authService) Register(ctx context.Context, email, password, fullName, phoneNumber string, role domain.Role) (*domain.User, string, error) {
+func (s *authService) Register(ctx context.Context, email, password, fullName, phoneNumber string, role domain.Role, companyID uuid.UUID) (*domain.User, string, error) {
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to hash password: %w", err)
@@ -44,6 +45,7 @@ func (s *authService) Register(ctx context.Context, email, password, fullName, p
 		FullName:     fullName,
 		PhoneNumber:  phoneNumber,
 		Role:         role,
+		CompanyID:    companyID,
 	}
 
 	createdUser, err := s.repo.CreateUser(ctx, user)
@@ -78,7 +80,7 @@ func (s *authService) Login(ctx context.Context, email, password string) (*domai
 	return user, token, nil
 }
 
-func (s *authService) ValidateToken(ctx context.Context, tokenString string) (uuid.UUID, domain.Role, error) {
+func (s *authService) ValidateToken(ctx context.Context, tokenString string) (uuid.UUID, domain.Role, uuid.UUID, error) {
 	token, err := jwt.ParseWithClaims(tokenString, &claims{}, func(token *jwt.Token) (interface{}, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
@@ -87,14 +89,14 @@ func (s *authService) ValidateToken(ctx context.Context, tokenString string) (uu
 	})
 
 	if err != nil {
-		return uuid.Nil, "", fmt.Errorf("invalid token: %w", err)
+		return uuid.Nil, "", uuid.Nil, fmt.Errorf("invalid token: %w", err)
 	}
 
 	if c, ok := token.Claims.(*claims); ok && token.Valid {
-		return c.UserID, c.Role, nil
+		return c.UserID, c.Role, c.CompanyID, nil
 	}
 
-	return uuid.Nil, "", errors.New("invalid token claims")
+	return uuid.Nil, "", uuid.Nil, errors.New("invalid token claims")
 }
 
 func (s *authService) generateToken(user *domain.User) (string, error) {
@@ -103,8 +105,9 @@ func (s *authService) generateToken(user *domain.User) (string, error) {
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(s.tokenDuration)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
 		},
-		UserID: user.ID,
-		Role:   user.Role,
+		UserID:    user.ID,
+		Role:      user.Role,
+		CompanyID: user.CompanyID,
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, c)

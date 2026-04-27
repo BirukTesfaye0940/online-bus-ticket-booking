@@ -17,4 +17,5 @@ type User struct {
 	Role         string
 	CreatedAt    pgtype.Timestamptz
 	UpdatedAt    pgtype.Timestamptz
+	CompanyID    pgtype.UUID
 }

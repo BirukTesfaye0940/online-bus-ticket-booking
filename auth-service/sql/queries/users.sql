@@ -4,9 +4,10 @@ INSERT INTO users (
     password_hash,
     full_name,
     phone_number,
-    role
+    role,
+    company_id
 ) VALUES (
-    $1, $2, $3, $4, $5
+    $1, $2, $3, $4, $5, $6
 ) RETURNING *;
 
 -- name: GetUserByEmail :one

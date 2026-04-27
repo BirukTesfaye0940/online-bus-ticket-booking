@@ -20,7 +20,7 @@ func NewFleetHandler(service domain.FleetService) pb.FleetServiceServer {
 }
 
 func (h *fleetHandler) CreateBus(ctx context.Context, req *pb.CreateBusRequest) (*pb.BusResponse, error) {
-	bus, err := h.service.CreateBus(ctx, req.PlateNumber, req.OperatorName, req.Capacity)
+	bus, err := h.service.CreateBus(ctx, req.PlateNumber, req.OperatorName, req.Capacity, req.CompanyId)
 	if err != nil {
 		return nil, err
 	}
@@ -30,6 +30,7 @@ func (h *fleetHandler) CreateBus(ctx context.Context, req *pb.CreateBusRequest) 
 		PlateNumber:  bus.PlateNumber,
 		OperatorName: bus.OperatorName,
 		Capacity:     bus.Capacity,
+		CompanyId:    bus.CompanyID,
 	}, nil
 }
 
@@ -46,6 +47,7 @@ func (h *fleetHandler) ListBuses(ctx context.Context, req *pb.ListBusesRequest) 
 			PlateNumber:  b.PlateNumber,
 			OperatorName: b.OperatorName,
 			Capacity:     b.Capacity,
+			CompanyId:    b.CompanyID,
 		})
 	}
 
@@ -58,6 +60,7 @@ func (h *fleetHandler) CreateRoute(ctx context.Context, req *pb.CreateRouteReque
 		Destination:           req.Destination,
 		DistanceKm:            req.DistanceKm,
 		EstimatedDurationMins: req.EstimatedDurationMins,
+		CompanyID:             req.CompanyId,
 	})
 	if err != nil {
 		return nil, err
@@ -69,6 +72,7 @@ func (h *fleetHandler) CreateRoute(ctx context.Context, req *pb.CreateRouteReque
 		Destination:           route.Destination,
 		DistanceKm:            route.DistanceKm,
 		EstimatedDurationMins: route.EstimatedDurationMins,
+		CompanyId:             route.CompanyID,
 	}, nil
 }
 
@@ -86,6 +90,7 @@ func (h *fleetHandler) ListRoutes(ctx context.Context, req *pb.ListRoutesRequest
 			Destination:           r.Destination,
 			DistanceKm:            r.DistanceKm,
 			EstimatedDurationMins: r.EstimatedDurationMins,
+			CompanyId:             r.CompanyID,
 		})
 	}
 
