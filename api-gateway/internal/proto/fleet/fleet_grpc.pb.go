@@ -28,6 +28,7 @@ const (
 	FleetService_CreateSeatLayout_FullMethodName = "/fleet.FleetService/CreateSeatLayout"
 	FleetService_ListBusSeats_FullMethodName     = "/fleet.FleetService/ListBusSeats"
 	FleetService_GetManifest_FullMethodName      = "/fleet.FleetService/GetManifest"
+	FleetService_GetMetrics_FullMethodName       = "/fleet.FleetService/GetMetrics"
 )
 
 // FleetServiceClient is the client API for FleetService service.
@@ -43,6 +44,7 @@ type FleetServiceClient interface {
 	CreateSeatLayout(ctx context.Context, in *CreateSeatLayoutRequest, opts ...grpc.CallOption) (*SeatLayoutResponse, error)
 	ListBusSeats(ctx context.Context, in *ListBusSeatsRequest, opts ...grpc.CallOption) (*ListBusSeatsResponse, error)
 	GetManifest(ctx context.Context, in *GetManifestRequest, opts ...grpc.CallOption) (*GetManifestResponse, error)
+	GetMetrics(ctx context.Context, in *GetMetricsRequest, opts ...grpc.CallOption) (*FleetMetricsResponse, error)
 }
 
 type fleetServiceClient struct {
@@ -143,6 +145,16 @@ func (c *fleetServiceClient) GetManifest(ctx context.Context, in *GetManifestReq
 	return out, nil
 }
 
+func (c *fleetServiceClient) GetMetrics(ctx context.Context, in *GetMetricsRequest, opts ...grpc.CallOption) (*FleetMetricsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(FleetMetricsResponse)
+	err := c.cc.Invoke(ctx, FleetService_GetMetrics_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // FleetServiceServer is the server API for FleetService service.
 // All implementations must embed UnimplementedFleetServiceServer
 // for forward compatibility.
@@ -156,6 +168,7 @@ type FleetServiceServer interface {
 	CreateSeatLayout(context.Context, *CreateSeatLayoutRequest) (*SeatLayoutResponse, error)
 	ListBusSeats(context.Context, *ListBusSeatsRequest) (*ListBusSeatsResponse, error)
 	GetManifest(context.Context, *GetManifestRequest) (*GetManifestResponse, error)
+	GetMetrics(context.Context, *GetMetricsRequest) (*FleetMetricsResponse, error)
 	mustEmbedUnimplementedFleetServiceServer()
 }
 
@@ -192,6 +205,9 @@ func (UnimplementedFleetServiceServer) ListBusSeats(context.Context, *ListBusSea
 }
 func (UnimplementedFleetServiceServer) GetManifest(context.Context, *GetManifestRequest) (*GetManifestResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetManifest not implemented")
+}
+func (UnimplementedFleetServiceServer) GetMetrics(context.Context, *GetMetricsRequest) (*FleetMetricsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetMetrics not implemented")
 }
 func (UnimplementedFleetServiceServer) mustEmbedUnimplementedFleetServiceServer() {}
 func (UnimplementedFleetServiceServer) testEmbeddedByValue()                      {}
@@ -376,6 +392,24 @@ func _FleetService_GetManifest_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _FleetService_GetMetrics_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetMetricsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FleetServiceServer).GetMetrics(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FleetService_GetMetrics_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FleetServiceServer).GetMetrics(ctx, req.(*GetMetricsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // FleetService_ServiceDesc is the grpc.ServiceDesc for FleetService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -418,6 +452,10 @@ var FleetService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetManifest",
 			Handler:    _FleetService_GetManifest_Handler,
+		},
+		{
+			MethodName: "GetMetrics",
+			Handler:    _FleetService_GetMetrics_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

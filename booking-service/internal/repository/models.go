@@ -22,4 +22,5 @@ type Booking struct {
 	ProxyBookedBy  pgtype.UUID
 	BoardedAt      pgtype.Timestamptz
 	BoardedBy      pgtype.UUID
+	CompanyID      pgtype.UUID
 }

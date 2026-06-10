@@ -59,6 +59,33 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	writeProtoJSON(w, http.StatusCreated, resp)
 }
 
+// CreateStaff handles POST /api/v1/admin/staff (Admin only)
+func (h *AuthHandler) CreateStaff(w http.ResponseWriter, r *http.Request) {
+	var req registerRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"})
+		return
+	}
+
+	// Extract company_id from the ADMIN calling this endpoint
+	companyID, _ := r.Context().Value(middleware.CompanyIDKey).(string)
+	
+	resp, err := h.authClient.Register(r.Context(), &pb.RegisterRequest{
+		Email:       req.Email,
+		Password:    req.Password,
+		FullName:    req.FullName,
+		PhoneNumber: req.PhoneNumber,
+		Role:        pb.Role_ROLE_STAFF,
+		CompanyId:   companyID,
+	})
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	writeProtoJSON(w, http.StatusCreated, resp)
+}
+
 // Login handles POST /api/v1/auth/login
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	var req loginRequest

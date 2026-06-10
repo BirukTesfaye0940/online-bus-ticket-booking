@@ -179,6 +179,47 @@ func (q *Queries) GetBus(ctx context.Context, id pgtype.UUID) (Bus, error) {
 	return i, err
 }
 
+const getCompanyFleetMetrics = `-- name: GetCompanyFleetMetrics :one
+SELECT 
+    (SELECT COUNT(*) FROM buses b2 WHERE b2.company_id = $1)::INT as total_buses,
+    (SELECT COUNT(*) FROM routes r WHERE r.company_id = $1)::INT as total_routes,
+    (SELECT COUNT(*) FROM schedules s JOIN buses b ON s.bus_id = b.id WHERE b.company_id = $1 AND s.status = 'SCHEDULED')::INT as active_schedules
+`
+
+type GetCompanyFleetMetricsRow struct {
+	TotalBuses      int32
+	TotalRoutes     int32
+	ActiveSchedules int32
+}
+
+func (q *Queries) GetCompanyFleetMetrics(ctx context.Context, companyID pgtype.UUID) (GetCompanyFleetMetricsRow, error) {
+	row := q.db.QueryRow(ctx, getCompanyFleetMetrics, companyID)
+	var i GetCompanyFleetMetricsRow
+	err := row.Scan(&i.TotalBuses, &i.TotalRoutes, &i.ActiveSchedules)
+	return i, err
+}
+
+const getGlobalFleetMetrics = `-- name: GetGlobalFleetMetrics :one
+SELECT 
+    COUNT(DISTINCT id) FILTER (WHERE TRUE)::INT as total_buses,
+    (SELECT COUNT(*) FROM routes)::INT as total_routes,
+    (SELECT COUNT(*) FROM schedules WHERE status = 'SCHEDULED')::INT as active_schedules
+FROM buses
+`
+
+type GetGlobalFleetMetricsRow struct {
+	TotalBuses      int32
+	TotalRoutes     int32
+	ActiveSchedules int32
+}
+
+func (q *Queries) GetGlobalFleetMetrics(ctx context.Context) (GetGlobalFleetMetricsRow, error) {
+	row := q.db.QueryRow(ctx, getGlobalFleetMetrics)
+	var i GetGlobalFleetMetricsRow
+	err := row.Scan(&i.TotalBuses, &i.TotalRoutes, &i.ActiveSchedules)
+	return i, err
+}
+
 const getRoute = `-- name: GetRoute :one
 SELECT id, origin, destination, distance_km, estimated_duration_mins, company_id, created_at, updated_at FROM routes
 WHERE id = $1 LIMIT 1

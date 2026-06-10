@@ -48,6 +48,14 @@ func (s *fleetService) ListBusSeats(ctx context.Context, busID string) ([]*domai
 	return s.repo.ListBusSeats(ctx, busID)
 }
 
+func (s *fleetService) GetMetrics(ctx context.Context, companyID string) (*domain.FleetMetrics, error) {
+	return s.repo.GetMetrics(ctx, companyID)
+}
+
+func (s *fleetService) GetSchedule(ctx context.Context, id string) (*domain.Schedule, error) {
+	return s.repo.GetSchedule(ctx, id)
+}
+
 func (s *fleetService) GetManifest(ctx context.Context, scheduleID string) ([]string, error) {
 	// A placeholder for now. 
 	// To get a full manifest, we might need a join or complex query with Bookings.

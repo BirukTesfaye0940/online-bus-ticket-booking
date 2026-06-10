@@ -186,6 +186,19 @@ func (h *fleetHandler) ListBusSeats(ctx context.Context, req *pb.ListBusSeatsReq
 	return &pb.ListBusSeatsResponse{Seats: res}, nil
 }
 
+func (h *fleetHandler) GetMetrics(ctx context.Context, req *pb.GetMetricsRequest) (*pb.FleetMetricsResponse, error) {
+	m, err := h.service.GetMetrics(ctx, req.CompanyId)
+	if err != nil {
+		return nil, err
+	}
+
+	return &pb.FleetMetricsResponse{
+		TotalBuses:      m.TotalBuses,
+		TotalRoutes:     m.TotalRoutes,
+		ActiveSchedules: m.ActiveSchedules,
+	}, nil
+}
+
 func (h *fleetHandler) GetManifest(ctx context.Context, req *pb.GetManifestRequest) (*pb.GetManifestResponse, error) {
 	seats, err := h.service.GetManifest(ctx, req.ScheduleId)
 	if err != nil {
@@ -195,5 +208,21 @@ func (h *fleetHandler) GetManifest(ctx context.Context, req *pb.GetManifestReque
 	return &pb.GetManifestResponse{
 		ScheduleId: req.ScheduleId,
 		BookedSeats: seats,
+	}, nil
+}
+func (h *fleetHandler) GetSchedule(ctx context.Context, req *pb.GetScheduleRequest) (*pb.ScheduleResponse, error) {
+	sched, err := h.service.GetSchedule(ctx, req.Id)
+	if err != nil {
+		return nil, err
+	}
+
+	return &pb.ScheduleResponse{
+		Id:            sched.ID,
+		RouteId:       sched.RouteID,
+		BusId:         sched.BusID,
+		DepartureTime: sched.DepartureTime.Format(time.RFC3339),
+		ArrivalTime:   sched.ArrivalTime.Format(time.RFC3339),
+		Price:         sched.Price,
+		Status:        sched.Status,
 	}, nil
 }

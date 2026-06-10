@@ -17,13 +17,14 @@ func NewBookingRepository(q *Queries) domain.BookingRepository {
 	return &bookingRepository{queries: q}
 }
 
-func (r *bookingRepository) CreateBooking(ctx context.Context, userID, scheduleID, seatNumber, status string, price float64, passengerName, passengerPhone, proxyBookedBy string) (*domain.Booking, error) {
+func (r *bookingRepository) CreateBooking(ctx context.Context, userID, scheduleID, companyID, seatNumber, status string, price float64, passengerName, passengerPhone, proxyBookedBy string) (*domain.Booking, error) {
 	numericPrice := pgtype.Numeric{}
 	_ = numericPrice.Scan(fmt.Sprintf("%f", price))
 
 	b, err := r.queries.CreateBooking(ctx, CreateBookingParams{
 		UserID:         r.stringToUUID(userID),
 		ScheduleID:     r.stringToUUID(scheduleID),
+		CompanyID:      r.stringToUUID(companyID),
 		SeatNumber:     seatNumber,
 		Status:         status,
 		Price:          numericPrice,
@@ -92,6 +93,36 @@ func (r *bookingRepository) GetBoardingManifest(ctx context.Context, scheduleID 
 	}
 
 	return res, nil
+}
+
+func (r *bookingRepository) GetMetrics(ctx context.Context, companyID string) (*domain.BookingMetrics, error) {
+	if companyID != "" {
+		m, err := r.queries.GetCompanyMetrics(ctx, r.stringToUUID(companyID))
+		if err != nil {
+			return nil, err
+		}
+		
+		rev, _ := m.TotalRevenue.Float64Value()
+		return &domain.BookingMetrics{
+			TotalRevenue:      rev.Float64,
+			TotalBookings:     m.TotalBookings,
+			ConfirmedBookings: m.ConfirmedBookings,
+			BoardedPassengers: m.BoardedPassengers,
+		}, nil
+	}
+
+	m, err := r.queries.GetGlobalMetrics(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	rev, _ := m.TotalRevenue.Float64Value()
+	return &domain.BookingMetrics{
+		TotalRevenue:      rev.Float64,
+		TotalBookings:     m.TotalBookings,
+		ConfirmedBookings: m.ConfirmedBookings,
+		BoardedPassengers: m.BoardedPassengers,
+	}, nil
 }
 
 func (r *bookingRepository) toDomainBooking(b Booking) *domain.Booking {

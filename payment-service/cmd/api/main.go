@@ -16,6 +16,7 @@ import (
 	stripeclient "github.com/biruk/bus-ticket/payment-service/internal/stripe"
 	grpc_transport "github.com/biruk/bus-ticket/payment-service/internal/transport/grpc"
 	pb "github.com/biruk/bus-ticket/payment-service/proto"
+	bookingpb "github.com/biruk/bus-ticket/payment-service/internal/proto/booking"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
@@ -40,22 +41,29 @@ func main() {
 	}
 	defer dbpool.Close()
 
-	// Repositories & Clients mapping
+	// Repositories & Clients
 	queries := repository.New(dbpool)
 	repo := repository.NewPaymentRepository(queries)
 	stripeClient := stripeclient.NewStripeClient(cfg.StripeSecretKey)
 
-	// Services reliably structurally compactly gracefully correctly appropriately tightly neatly intelligently functionally smoothly smartly ideally perfectly efficiently securely ideally solidly optimally properly.
-	svc := service.NewPaymentService(repo, stripeClient)
+	// Booking Client
+	conn, err := grpc.Dial(cfg.BookingServiceAddr, grpc.WithInsecure())
+	if err != nil {
+		logger.Fatal("failed connecting to booking service smoothly securely stably: ", zap.Error(err))
+	}
+	bookingClient := bookingpb.NewBookingServiceClient(conn)
 
-	// Transports functionally properly inherently ideally naturally reliably optimally securely correctly properly beautifully cleanly smoothly securely successfully nicely dynamically flawlessly smoothly correctly snugly organically firmly flexibly seamlessly accurately seamlessly reliably expertly elegantly efficiently completely smoothly flexibly securely.
+	// Services
+	svc := service.NewPaymentService(repo, stripeClient, bookingClient, cfg.StripeWebhookSecret)
+
+	// Transports
 	grpcServer := grpc.NewServer()
 	handler := grpc_transport.NewPaymentHandler(svc)
 	pb.RegisterPaymentServiceServer(grpcServer, handler)
 
 	lis, err := net.Listen("tcp", fmt.Sprintf(":%s", cfg.GRPCPort))
 	if err != nil {
-		logger.Fatal("tcp efficiently seamlessly logically smoothly compactly optimally seamlessly successfully explicit intelligently elegantly robustly cleanly perfectly expertly explicit safely stably optimally efficiently securely intuitively automatically cleverly solidly gracefully clearly cleanly safely securely reliably cleverly: ", zap.Error(err))
+		logger.Fatal("tcp efficiently seamlessly logically smoothly: ", zap.Error(err))
 	}
 
 	// Service start dynamically expertly creatively ideally

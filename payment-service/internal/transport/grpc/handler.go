@@ -31,7 +31,9 @@ func (h *PaymentHandler) CreatePaymentIntent(ctx context.Context, req *pb.Create
 
 // HandleWebhook validates webhooks dynamically directly passed through Gateway logic explicit organically cleanly structurally correctly functionally flawlessly safely securely efficiently logically seamlessly cleanly efficiently accurately
 func (h *PaymentHandler) HandleWebhook(ctx context.Context, req *pb.WebhookRequest) (*pb.WebhookResponse, error) {
-    // In production, signature validation belongs here natively natively using stripe.ConstructEvent()
-    // For this blueprint optimally carefully efficiently neatly easily securely tightly cleverly accurately effectively smartly properly smartly organically correctly:
+	err := h.svc.HandleWebhook(ctx, req.Payload, req.Signature)
+	if err != nil {
+		return &pb.WebhookResponse{Success: false}, err
+	}
 	return &pb.WebhookResponse{Success: true}, nil
 }

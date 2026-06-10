@@ -14,7 +14,7 @@ import (
 const boardPassenger = `-- name: BoardPassenger :one
 UPDATE bookings
 SET status = 'BOARDED', boarded_at = CURRENT_TIMESTAMP, boarded_by = $2, updated_at = CURRENT_TIMESTAMP
-WHERE id = $1 RETURNING id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by
+WHERE id = $1 RETURNING id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id
 `
 
 type BoardPassengerParams struct {
@@ -39,21 +39,23 @@ func (q *Queries) BoardPassenger(ctx context.Context, arg BoardPassengerParams) 
 		&i.ProxyBookedBy,
 		&i.BoardedAt,
 		&i.BoardedBy,
+		&i.CompanyID,
 	)
 	return i, err
 }
 
 const createBooking = `-- name: CreateBooking :one
 INSERT INTO bookings (
-    user_id, schedule_id, seat_number, status, price, passenger_name, passenger_phone, proxy_booked_by
+    user_id, schedule_id, company_id, seat_number, status, price, passenger_name, passenger_phone, proxy_booked_by
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8
-) RETURNING id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by
+    $1, $2, $3, $4, $5, $6, $7, $8, $9
+) RETURNING id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id
 `
 
 type CreateBookingParams struct {
 	UserID         pgtype.UUID
 	ScheduleID     pgtype.UUID
+	CompanyID      pgtype.UUID
 	SeatNumber     string
 	Status         string
 	Price          pgtype.Numeric
@@ -66,6 +68,7 @@ func (q *Queries) CreateBooking(ctx context.Context, arg CreateBookingParams) (B
 	row := q.db.QueryRow(ctx, createBooking,
 		arg.UserID,
 		arg.ScheduleID,
+		arg.CompanyID,
 		arg.SeatNumber,
 		arg.Status,
 		arg.Price,
@@ -88,12 +91,13 @@ func (q *Queries) CreateBooking(ctx context.Context, arg CreateBookingParams) (B
 		&i.ProxyBookedBy,
 		&i.BoardedAt,
 		&i.BoardedBy,
+		&i.CompanyID,
 	)
 	return i, err
 }
 
 const getBoardingManifest = `-- name: GetBoardingManifest :many
-SELECT id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by FROM bookings
+SELECT id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id FROM bookings
 WHERE schedule_id = $1
 ORDER BY seat_number ASC
 `
@@ -121,6 +125,7 @@ func (q *Queries) GetBoardingManifest(ctx context.Context, scheduleID pgtype.UUI
 			&i.ProxyBookedBy,
 			&i.BoardedAt,
 			&i.BoardedBy,
+			&i.CompanyID,
 		); err != nil {
 			return nil, err
 		}
@@ -132,8 +137,65 @@ func (q *Queries) GetBoardingManifest(ctx context.Context, scheduleID pgtype.UUI
 	return items, nil
 }
 
+const getCompanyMetrics = `-- name: GetCompanyMetrics :one
+SELECT 
+    COALESCE(SUM(price), 0)::DECIMAL as total_revenue,
+    COUNT(*)::INT as total_bookings,
+    COUNT(*) FILTER (WHERE status = 'CONFIRMED' OR status = 'BOARDED')::INT as confirmed_bookings,
+    COUNT(*) FILTER (WHERE status = 'BOARDED')::INT as boarded_passengers
+FROM bookings
+WHERE company_id = $1
+`
+
+type GetCompanyMetricsRow struct {
+	TotalRevenue      pgtype.Numeric
+	TotalBookings     int32
+	ConfirmedBookings int32
+	BoardedPassengers int32
+}
+
+func (q *Queries) GetCompanyMetrics(ctx context.Context, companyID pgtype.UUID) (GetCompanyMetricsRow, error) {
+	row := q.db.QueryRow(ctx, getCompanyMetrics, companyID)
+	var i GetCompanyMetricsRow
+	err := row.Scan(
+		&i.TotalRevenue,
+		&i.TotalBookings,
+		&i.ConfirmedBookings,
+		&i.BoardedPassengers,
+	)
+	return i, err
+}
+
+const getGlobalMetrics = `-- name: GetGlobalMetrics :one
+SELECT 
+    COALESCE(SUM(price), 0)::DECIMAL as total_revenue,
+    COUNT(*)::INT as total_bookings,
+    COUNT(*) FILTER (WHERE status = 'CONFIRMED' OR status = 'BOARDED')::INT as confirmed_bookings,
+    COUNT(*) FILTER (WHERE status = 'BOARDED')::INT as boarded_passengers
+FROM bookings
+`
+
+type GetGlobalMetricsRow struct {
+	TotalRevenue      pgtype.Numeric
+	TotalBookings     int32
+	ConfirmedBookings int32
+	BoardedPassengers int32
+}
+
+func (q *Queries) GetGlobalMetrics(ctx context.Context) (GetGlobalMetricsRow, error) {
+	row := q.db.QueryRow(ctx, getGlobalMetrics)
+	var i GetGlobalMetricsRow
+	err := row.Scan(
+		&i.TotalRevenue,
+		&i.TotalBookings,
+		&i.ConfirmedBookings,
+		&i.BoardedPassengers,
+	)
+	return i, err
+}
+
 const listUserBookings = `-- name: ListUserBookings :many
-SELECT id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by FROM bookings
+SELECT id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id FROM bookings
 WHERE user_id = $1
 ORDER BY created_at DESC
 LIMIT $2 OFFSET $3
@@ -168,6 +230,7 @@ func (q *Queries) ListUserBookings(ctx context.Context, arg ListUserBookingsPara
 			&i.ProxyBookedBy,
 			&i.BoardedAt,
 			&i.BoardedBy,
+			&i.CompanyID,
 		); err != nil {
 			return nil, err
 		}
@@ -182,7 +245,7 @@ func (q *Queries) ListUserBookings(ctx context.Context, arg ListUserBookingsPara
 const updateBookingStatus = `-- name: UpdateBookingStatus :one
 UPDATE bookings 
 SET status = $2, updated_at = CURRENT_TIMESTAMP
-WHERE id = $1 RETURNING id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by
+WHERE id = $1 RETURNING id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id
 `
 
 type UpdateBookingStatusParams struct {
@@ -207,6 +270,7 @@ func (q *Queries) UpdateBookingStatus(ctx context.Context, arg UpdateBookingStat
 		&i.ProxyBookedBy,
 		&i.BoardedAt,
 		&i.BoardedBy,
+		&i.CompanyID,
 	)
 	return i, err
 }

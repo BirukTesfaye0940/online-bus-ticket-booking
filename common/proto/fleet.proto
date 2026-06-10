@@ -18,6 +18,22 @@ service FleetService {
   rpc ListBusSeats(ListBusSeatsRequest) returns (ListBusSeatsResponse);
 
   rpc GetManifest(GetManifestRequest) returns (GetManifestResponse);
+  rpc GetMetrics(GetMetricsRequest) returns (FleetMetricsResponse);
+  rpc GetSchedule(GetScheduleRequest) returns (ScheduleResponse);
+}
+
+message GetScheduleRequest {
+  string id = 1;
+}
+
+message GetMetricsRequest {
+  string company_id = 1; // Optional: filter by company
+}
+
+message FleetMetricsResponse {
+  int32 total_buses = 1;
+  int32 total_routes = 2;
+  int32 active_schedules = 3;
 }
 
 message BusResponse {

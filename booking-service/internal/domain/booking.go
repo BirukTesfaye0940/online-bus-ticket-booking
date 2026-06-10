@@ -9,6 +9,7 @@ type Booking struct {
 	ID             string    `json:"id"`
 	UserID         string    `json:"user_id"`
 	ScheduleID     string    `json:"schedule_id"`
+	CompanyID      string    `json:"company_id"`
 	SeatNumber     string    `json:"seat_number"`
 	Status         string    `json:"status"` // PENDING, CONFIRMED, BOARDED, FAILED
 	Price          float64   `json:"price"`
@@ -21,20 +22,29 @@ type Booking struct {
 	UpdatedAt      time.Time `json:"updated_at"`
 }
 
+type BookingMetrics struct {
+	TotalRevenue      float64 `json:"total_revenue"`
+	TotalBookings     int32   `json:"total_bookings"`
+	ConfirmedBookings int32   `json:"confirmed_bookings"`
+	BoardedPassengers int32   `json:"boarded_passengers"`
+}
+
 type BookingRepository interface {
-	CreateBooking(ctx context.Context, userID, scheduleID, seatNumber, status string, price float64, passengerName, passengerPhone, proxyBookedBy string) (*Booking, error)
+	CreateBooking(ctx context.Context, userID, scheduleID, companyID, seatNumber, status string, price float64, passengerName, passengerPhone, proxyBookedBy string) (*Booking, error)
 	UpdateBookingStatus(ctx context.Context, bookingID string, status string) (*Booking, error)
 	BoardPassenger(ctx context.Context, bookingID, staffID string) (*Booking, error)
 	ListUserBookings(ctx context.Context, userID string, limit, offset int32) ([]*Booking, error)
 	GetBoardingManifest(ctx context.Context, scheduleID string) ([]*Booking, error)
+	GetMetrics(ctx context.Context, companyID string) (*BookingMetrics, error)
 }
 
 type BookingService interface {
-	InitiateBooking(ctx context.Context, userID, scheduleID, seatNumber string, price float64) (*Booking, string, error)
+	InitiateBooking(ctx context.Context, userID, scheduleID, companyID, seatNumber string, price float64) (*Booking, string, error)
 	ConfirmBooking(ctx context.Context, bookingID, userID string) (*Booking, error)
 	BoardPassenger(ctx context.Context, bookingID, staffID string) (*Booking, error)
-	ProxyBooking(ctx context.Context, scheduleID, seatNumber, passengerName, passengerPhone, staffID string, price float64) (*Booking, error)
+	ProxyBooking(ctx context.Context, scheduleID, companyID, seatNumber, passengerName, passengerPhone, staffID string, price float64) (*Booking, error)
 	CancelBooking(ctx context.Context, bookingID, userID string) (*Booking, error)
 	ListUserBookings(ctx context.Context, userID string, limit, offset int32) ([]*Booking, error)
 	GetBoardingManifest(ctx context.Context, scheduleID string) ([]*Booking, error)
+	GetMetrics(ctx context.Context, companyID string) (*BookingMetrics, error)
 }

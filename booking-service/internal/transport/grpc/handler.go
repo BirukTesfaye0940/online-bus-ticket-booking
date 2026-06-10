@@ -19,7 +19,7 @@ func NewBookingHandler(service domain.BookingService) *BookingHandler {
 }
 
 func (h *BookingHandler) InitiateBooking(ctx context.Context, req *pb.InitiateBookingRequest) (*pb.BookingResponse, error) {
-	b, secret, err := h.service.InitiateBooking(ctx, req.UserId, req.ScheduleId, req.SeatNumber, req.Price)
+	b, secret, err := h.service.InitiateBooking(ctx, req.UserId, req.ScheduleId, req.CompanyId, req.SeatNumber, req.Price)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "booking failed: %v", err)
 	}
@@ -57,7 +57,7 @@ func (h *BookingHandler) BoardPassenger(ctx context.Context, req *pb.BoardPassen
 }
 
 func (h *BookingHandler) ProxyBooking(ctx context.Context, req *pb.ProxyBookingRequest) (*pb.BookingResponse, error) {
-	b, err := h.service.ProxyBooking(ctx, req.ScheduleId, req.SeatNumber, req.PassengerName, req.PassengerPhone, req.StaffId, req.Price)
+	b, err := h.service.ProxyBooking(ctx, req.ScheduleId, req.CompanyId, req.SeatNumber, req.PassengerName, req.PassengerPhone, req.StaffId, req.Price)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "proxy booking failed: %v", err)
 	}
@@ -98,6 +98,20 @@ func (h *BookingHandler) GetBoardingManifest(ctx context.Context, req *pb.GetBoa
 	return &pb.GetBoardingManifestResponse{
 		ScheduleId: req.ScheduleId,
 		Passengers: passengers,
+	}, nil
+}
+
+func (h *BookingHandler) GetMetrics(ctx context.Context, req *pb.GetMetricsRequest) (*pb.BookingMetricsResponse, error) {
+	m, err := h.service.GetMetrics(ctx, req.CompanyId)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "metrics failed: %v", err)
+	}
+
+	return &pb.BookingMetricsResponse{
+		TotalRevenue:      m.TotalRevenue,
+		TotalBookings:     m.TotalBookings,
+		ConfirmedBookings: m.ConfirmedBookings,
+		BoardedPassengers: m.BoardedPassengers,
 	}, nil
 }
 

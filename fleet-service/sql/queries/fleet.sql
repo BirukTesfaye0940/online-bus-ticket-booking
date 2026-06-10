@@ -56,3 +56,16 @@ INSERT INTO seat_layouts (
 -- name: ListBusSeats :many
 SELECT * FROM seat_layouts
 WHERE bus_id = $1;
+
+-- name: GetGlobalFleetMetrics :one
+SELECT 
+    COUNT(DISTINCT id) FILTER (WHERE TRUE)::INT as total_buses,
+    (SELECT COUNT(*) FROM routes)::INT as total_routes,
+    (SELECT COUNT(*) FROM schedules WHERE status = 'SCHEDULED')::INT as active_schedules
+FROM buses;
+
+-- name: GetCompanyFleetMetrics :one
+SELECT 
+    (SELECT COUNT(*) FROM buses b2 WHERE b2.company_id = $1)::INT as total_buses,
+    (SELECT COUNT(*) FROM routes r WHERE r.company_id = $1)::INT as total_routes,
+    (SELECT COUNT(*) FROM schedules s JOIN buses b ON s.bus_id = b.id WHERE b.company_id = $1 AND s.status = 'SCHEDULED')::INT as active_schedules;

@@ -26,6 +26,7 @@ const (
 	BookingService_CancelBooking_FullMethodName       = "/booking.BookingService/CancelBooking"
 	BookingService_ListUserBookings_FullMethodName    = "/booking.BookingService/ListUserBookings"
 	BookingService_GetBoardingManifest_FullMethodName = "/booking.BookingService/GetBoardingManifest"
+	BookingService_GetMetrics_FullMethodName          = "/booking.BookingService/GetMetrics"
 )
 
 // BookingServiceClient is the client API for BookingService service.
@@ -39,6 +40,7 @@ type BookingServiceClient interface {
 	CancelBooking(ctx context.Context, in *CancelBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error)
 	ListUserBookings(ctx context.Context, in *ListUserBookingsRequest, opts ...grpc.CallOption) (*ListBookingsResponse, error)
 	GetBoardingManifest(ctx context.Context, in *GetBoardingManifestRequest, opts ...grpc.CallOption) (*GetBoardingManifestResponse, error)
+	GetMetrics(ctx context.Context, in *GetMetricsRequest, opts ...grpc.CallOption) (*BookingMetricsResponse, error)
 }
 
 type bookingServiceClient struct {
@@ -119,6 +121,16 @@ func (c *bookingServiceClient) GetBoardingManifest(ctx context.Context, in *GetB
 	return out, nil
 }
 
+func (c *bookingServiceClient) GetMetrics(ctx context.Context, in *GetMetricsRequest, opts ...grpc.CallOption) (*BookingMetricsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BookingMetricsResponse)
+	err := c.cc.Invoke(ctx, BookingService_GetMetrics_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // BookingServiceServer is the server API for BookingService service.
 // All implementations must embed UnimplementedBookingServiceServer
 // for forward compatibility.
@@ -130,6 +142,7 @@ type BookingServiceServer interface {
 	CancelBooking(context.Context, *CancelBookingRequest) (*BookingResponse, error)
 	ListUserBookings(context.Context, *ListUserBookingsRequest) (*ListBookingsResponse, error)
 	GetBoardingManifest(context.Context, *GetBoardingManifestRequest) (*GetBoardingManifestResponse, error)
+	GetMetrics(context.Context, *GetMetricsRequest) (*BookingMetricsResponse, error)
 	mustEmbedUnimplementedBookingServiceServer()
 }
 
@@ -160,6 +173,9 @@ func (UnimplementedBookingServiceServer) ListUserBookings(context.Context, *List
 }
 func (UnimplementedBookingServiceServer) GetBoardingManifest(context.Context, *GetBoardingManifestRequest) (*GetBoardingManifestResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetBoardingManifest not implemented")
+}
+func (UnimplementedBookingServiceServer) GetMetrics(context.Context, *GetMetricsRequest) (*BookingMetricsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetMetrics not implemented")
 }
 func (UnimplementedBookingServiceServer) mustEmbedUnimplementedBookingServiceServer() {}
 func (UnimplementedBookingServiceServer) testEmbeddedByValue()                        {}
@@ -308,6 +324,24 @@ func _BookingService_GetBoardingManifest_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _BookingService_GetMetrics_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetMetricsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BookingServiceServer).GetMetrics(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BookingService_GetMetrics_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BookingServiceServer).GetMetrics(ctx, req.(*GetMetricsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // BookingService_ServiceDesc is the grpc.ServiceDesc for BookingService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -342,6 +376,10 @@ var BookingService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetBoardingManifest",
 			Handler:    _BookingService_GetBoardingManifest_Handler,
+		},
+		{
+			MethodName: "GetMetrics",
+			Handler:    _BookingService_GetMetrics_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

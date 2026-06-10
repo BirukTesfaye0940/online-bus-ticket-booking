@@ -215,6 +215,51 @@ func (r *fleetRepository) ListBusSeats(ctx context.Context, busID string) ([]*do
 	return res, nil
 }
 
+func (r *fleetRepository) GetSchedule(ctx context.Context, id string) (*domain.Schedule, error) {
+	schedule, err := r.queries.GetSchedule(ctx, r.stringToUUID(id))
+	if err != nil {
+		return nil, err
+	}
+
+	p, _ := schedule.Price.Float64Value()
+
+	return &domain.Schedule{
+		ID:            r.uuidToString(schedule.ID),
+		RouteID:       r.uuidToString(schedule.RouteID),
+		BusID:         r.uuidToString(schedule.BusID),
+		DepartureTime: schedule.DepartureTime.Time,
+		ArrivalTime:   schedule.ArrivalTime.Time,
+		Price:         p.Float64,
+		Status:        schedule.Status,
+		CreatedAt:     schedule.CreatedAt.Time,
+		UpdatedAt:     schedule.UpdatedAt.Time,
+	}, nil
+}
+
+func (r *fleetRepository) GetMetrics(ctx context.Context, companyID string) (*domain.FleetMetrics, error) {
+	if companyID != "" {
+		m, err := r.queries.GetCompanyFleetMetrics(ctx, r.stringToUUID(companyID))
+		if err != nil {
+			return nil, err
+		}
+		return &domain.FleetMetrics{
+			TotalBuses:      m.TotalBuses,
+			TotalRoutes:     m.TotalRoutes,
+			ActiveSchedules: m.ActiveSchedules,
+		}, nil
+	}
+
+	m, err := r.queries.GetGlobalFleetMetrics(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &domain.FleetMetrics{
+		TotalBuses:      m.TotalBuses,
+		TotalRoutes:     m.TotalRoutes,
+		ActiveSchedules: m.ActiveSchedules,
+	}, nil
+}
+
 func (r *fleetRepository) uuidToString(id pgtype.UUID) string {
 	if !id.Valid {
 		return ""

@@ -160,3 +160,17 @@ func (h *FleetHandler) ListSchedules(w http.ResponseWriter, r *http.Request) {
 
 	writeProtoJSON(w, http.StatusOK, resp)
 }
+
+func (h *FleetHandler) GetMetrics(w http.ResponseWriter, r *http.Request) {
+	companyID, _ := r.Context().Value(middleware.CompanyIDKey).(string)
+
+	resp, err := h.fleetClient.GetMetrics(r.Context(), &pb.GetMetricsRequest{
+		CompanyId: companyID,
+	})
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	writeProtoJSON(w, http.StatusOK, resp)
+}

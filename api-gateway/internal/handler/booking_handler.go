@@ -39,31 +39,40 @@ type proxyBookingRequest struct {
 func (h *BookingHandler) InitiateBooking(w http.ResponseWriter, r *http.Request) {
 	var req initiateBookingRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid mapping syntax locally"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"})
 		return
 	}
 
-	// Assuming a JWT auth middleware drops the authenticated User ID explicitly into context manually
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
-	if !ok {
-		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Authentication token context dropped seamlessly"})
-		return
-	}
+	userID, _ := r.Context().Value(middleware.UserIDKey).(string)
 
 	resp, err := h.bookingClient.InitiateBooking(r.Context(), &pb.InitiateBookingRequest{
 		UserId:     userID,
 		ScheduleId: req.ScheduleId,
 		SeatNumber: req.SeatNumber,
 		Price:      req.Price,
+		CompanyId:  "", // Self-service passenger
 	})
 
 	if err != nil {
-		// Example of passing gRPC error safely structurally wrapped down.
 		writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
 		return
 	}
 
 	writeProtoJSON(w, http.StatusCreated, resp)
+}
+
+func (h *BookingHandler) GetMetrics(w http.ResponseWriter, r *http.Request) {
+	companyID, _ := r.Context().Value(middleware.CompanyIDKey).(string)
+
+	resp, err := h.bookingClient.GetMetrics(r.Context(), &pb.GetMetricsRequest{
+		CompanyId: companyID,
+	})
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	writeProtoJSON(w, http.StatusOK, resp)
 }
 
 func (h *BookingHandler) ListBookings(w http.ResponseWriter, r *http.Request) {

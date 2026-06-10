@@ -47,6 +47,12 @@ type SeatLayout struct {
 	CreatedAt  time.Time `json:"created_at"`
 }
 
+type FleetMetrics struct {
+	TotalBuses      int32 `json:"total_buses"`
+	TotalRoutes     int32 `json:"total_routes"`
+	ActiveSchedules int32 `json:"active_schedules"`
+}
+
 type FleetRepository interface {
 	CreateBus(ctx context.Context, plate string, operator string, capacity int32, companyID string) (*Bus, error)
 	ListBuses(ctx context.Context, limit, offset int32) ([]*Bus, error)
@@ -59,6 +65,9 @@ type FleetRepository interface {
 
 	CreateSeatLayout(ctx context.Context, req *SeatLayout) (*SeatLayout, error)
 	ListBusSeats(ctx context.Context, busID string) ([]*SeatLayout, error)
+	
+	GetMetrics(ctx context.Context, companyID string) (*FleetMetrics, error)
+	GetSchedule(ctx context.Context, id string) (*Schedule, error)
 }
 
 type FleetService interface {
@@ -70,9 +79,11 @@ type FleetService interface {
 
 	CreateSchedule(ctx context.Context, req *Schedule) (*Schedule, error)
 	ListSchedules(ctx context.Context, limit, offset int32) ([]*Schedule, error)
+	GetSchedule(ctx context.Context, id string) (*Schedule, error)
 
 	CreateSeatLayout(ctx context.Context, req *SeatLayout) (*SeatLayout, error)
 	ListBusSeats(ctx context.Context, busID string) ([]*SeatLayout, error)
 	
 	GetManifest(ctx context.Context, scheduleID string) ([]string, error) // simple placeholder
+	GetMetrics(ctx context.Context, companyID string) (*FleetMetrics, error)
 }

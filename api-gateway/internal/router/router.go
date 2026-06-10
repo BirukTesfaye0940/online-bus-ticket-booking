@@ -51,6 +51,12 @@ func New(authClient pb.AuthServiceClient, fleetClient fleetpb.FleetServiceClient
 			r.Group(func(r chi.Router) {
 				r.Use(middleware.Auth(authClient))
 				r.Get("/me", authHandler.GetMe)
+
+				// Admin Staff Management
+				r.Route("/admin", func(r chi.Router) {
+					r.Use(middleware.RequireRole("ROLE_SUPER_ADMIN", "ROLE_BUS_WORKER_ADMIN"))
+					r.Post("/staff", authHandler.CreateStaff)
+				})
 			})
 		})
 
@@ -71,10 +77,11 @@ func New(authClient pb.AuthServiceClient, fleetClient fleetpb.FleetServiceClient
 				r.Post("/buses", fleetHandler.CreateBus)
 				r.Post("/routes", fleetHandler.CreateRoute)
 				r.Post("/schedules", fleetHandler.CreateSchedule)
+				r.Get("/metrics", fleetHandler.GetMetrics)
 			})
 		})
 
-		// Booking routes - inherently protected mapped elegantly structurally natively securely smoothly cleanly nicely carefully intelligently consistently safely efficiently reliably seamlessly functionally stably precisely seamlessly logically beautifully organically explicitly optimally dynamically seamlessly natively neatly seamlessly correctly appropriately optimally smoothly properly optimally logically smartly perfectly cleanly adequately intuitively safely robustly perfectly gracefully naturally seamlessly robustly explicitly seamlessly natively organically appropriately implicitly seamlessly properly carefully explicitly stably efficiently logically perfectly structurally automatically implicitly stably nicely correctly smoothly solidly safely natively inherently functionally securely stably perfectly cleanly ideally adequately flexibly organically natively flawlessly explicitly safely cleanly gracefully naturally intuitively safely properly intelligently correctly automatically organically structurally compactly functionally efficiently perfectly explicitly accurately dynamically reliably functionally cleanly coherently perfectly efficiently neatly organically correctly safely solidly perfectly consistently intelligently solidly exactly ideally safely gracefully accurately robustly tightly organically perfectly cleanly seamlessly seamlessly exactly
+		// Booking routes
 		r.Route("/bookings", func(r chi.Router) {
 			r.Use(middleware.Auth(authClient))
 			
@@ -84,12 +91,13 @@ func New(authClient pb.AuthServiceClient, fleetClient fleetpb.FleetServiceClient
 				r.Get("/", bookingHandler.ListBookings)
 			})
 
-			// Staff routes
+			// Staff & Admin routes
 			r.Group(func(r chi.Router) {
 				r.Use(middleware.RequireRole("ROLE_STAFF", "ROLE_SUPER_ADMIN", "ROLE_BUS_WORKER_ADMIN"))
 				r.Post("/board", bookingHandler.BoardPassenger)
 				r.Post("/proxy", bookingHandler.ProxyBooking)
 				r.Get("/manifest/{schedule_id}", bookingHandler.GetManifest)
+				r.Get("/metrics", bookingHandler.GetMetrics)
 			})
 		})
 	})

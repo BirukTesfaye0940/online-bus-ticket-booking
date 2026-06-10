@@ -15,7 +15,7 @@ import (
 	"github.com/biruk/bus-ticket/booking-service/internal/service"
 	grpc_transport "github.com/biruk/bus-ticket/booking-service/internal/transport/grpc"
 	pb "github.com/biruk/bus-ticket/booking-service/proto"
-	paymentpb "github.com/biruk/bus-ticket/booking-service/proto"
+	fleetpb "github.com/biruk/bus-ticket/booking-service/internal/proto/fleet"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
@@ -58,19 +58,29 @@ func main() {
 	bookingRepo := repository.NewBookingRepository(queries)
 	redisLockLayer := repository.NewRedisLock(rdb)
 
-	// 4. Form Payment Service connection dynamically leveraging native gRPC stubs securely
+	// 4. Form Connections to upstream services
 	paymentConn, err := grpc.NewClient(
 		cfg.PaymentServiceAddr,
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 	)
 	if err != nil {
-		logger.Fatal("failed binding the upstream payment client gracefully", zap.Error(err))
+		logger.Fatal("failed payment client bind", zap.Error(err))
 	}
 	defer paymentConn.Close()
-	paymentClient := paymentpb.NewPaymentServiceClient(paymentConn)
+	paymentClient := pb.NewPaymentServiceClient(paymentConn)
 
-	// 5. Mount Core Booking Service bridging structurally mappings logically over domains sequentially
-	bookingSvc := service.NewBookingService(bookingRepo, redisLockLayer, paymentClient)
+	fleetConn, err := grpc.NewClient(
+		cfg.FleetServiceAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
+	if err != nil {
+		logger.Fatal("failed fleet client bind", zap.Error(err))
+	}
+	defer fleetConn.Close()
+	fleetClient := fleetpb.NewFleetServiceClient(fleetConn)
+
+	// 5. Mount Core Booking Service
+	bookingSvc := service.NewBookingService(bookingRepo, redisLockLayer, paymentClient, fleetClient)
 
 	// 6. Connect Transports natively exposing local mapping logic
 	grpcServer := grpc.NewServer()

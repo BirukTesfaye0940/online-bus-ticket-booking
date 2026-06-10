@@ -171,6 +171,19 @@ Registers a new bus entity to the fleet.
 * **Method:** `GET`
 * **Endpoint:** `/api/v1/fleet/schedules`
 
+### **Fleet Metrics (Admin Only)**
+* **Method:** `GET`
+* **Endpoint:** `/api/v1/fleet/metrics`
+* **Headers:** `Authorization: Bearer <admin_jwt_token>`
+**Response Body (200 OK):**
+```json
+{
+  "total_buses": 10,
+  "total_routes": 5,
+  "active_schedules": 25
+}
+```
+
 ---
 
 ## 3. Booking Service
@@ -193,6 +206,68 @@ Registers a new bus entity to the fleet.
 * **Method:** `GET`
 * **Endpoint:** `/api/v1/bookings?limit=10&offset=0`
 * **Headers:** `Authorization: Bearer <jwt_token>`
+
+### **Staff: Board Passenger (QR Scan)**
+Marks a passenger as boarded.
+* **Method:** `POST`
+* **Endpoint:** `/api/v1/bookings/board`
+* **Headers:** `Authorization: Bearer <staff_jwt_token>`, `Content-Type: application/json`
+**Request Body:**
+```json
+{
+  "booking_id": "uuid-string"
+}
+```
+
+### **Staff: Proxy Booking (Cash)**
+Creates a confirmed booking for an offline passenger.
+* **Method:** `POST`
+* **Endpoint:** `/api/v1/bookings/proxy`
+* **Headers:** `Authorization: Bearer <staff_jwt_token>`, `Content-Type: application/json`
+**Request Body:**
+```json
+{
+  "schedule_id": "uuid-string",
+  "seat_number": "B2",
+  "passenger_name": "Jane Doe",
+  "passenger_phone": "+251911999999",
+  "price": 450.00
+}
+```
+
+### **Staff: Passenger Manifest**
+Retrieves the list of passengers for a specific schedule.
+* **Method:** `GET`
+* **Endpoint:** `/api/v1/bookings/manifest/{schedule_id}`
+* **Headers:** `Authorization: Bearer <staff_jwt_token>`
+**Response Body (200 OK):**
+```json
+{
+  "schedule_id": "uuid-string",
+  "passengers": [
+    {
+      "booking_id": "uuid-string",
+      "name": "John Doe",
+      "seat_number": "A1",
+      "status": "BOARDED"
+    }
+  ]
+}
+```
+
+### **Booking Metrics (Admin Only)**
+* **Method:** `GET`
+* **Endpoint:** `/api/v1/bookings/metrics`
+* **Headers:** `Authorization: Bearer <admin_jwt_token>`
+**Response Body (200 OK):**
+```json
+{
+  "total_revenue": 15000.50,
+  "total_bookings": 150,
+  "confirmed_bookings": 120,
+  "boarded_passengers": 80
+}
+```
 
 ---
 
