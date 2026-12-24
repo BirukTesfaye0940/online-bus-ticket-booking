@@ -5,6 +5,10 @@ INSERT INTO bookings (
     $1, $2, $3, $4, $5, $6, $7, $8, $9
 ) RETURNING *;
 
+-- name: GetBooking :one
+SELECT * FROM bookings
+WHERE id = $1 LIMIT 1;
+
 -- name: UpdateBookingStatus :one
 UPDATE bookings 
 SET status = $2, updated_at = CURRENT_TIMESTAMP

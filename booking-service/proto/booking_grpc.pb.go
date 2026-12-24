@@ -20,6 +20,7 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	BookingService_InitiateBooking_FullMethodName     = "/booking.BookingService/InitiateBooking"
+	BookingService_GetBooking_FullMethodName          = "/booking.BookingService/GetBooking"
 	BookingService_ConfirmBooking_FullMethodName      = "/booking.BookingService/ConfirmBooking"
 	BookingService_BoardPassenger_FullMethodName      = "/booking.BookingService/BoardPassenger"
 	BookingService_ProxyBooking_FullMethodName        = "/booking.BookingService/ProxyBooking"
@@ -34,6 +35,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type BookingServiceClient interface {
 	InitiateBooking(ctx context.Context, in *InitiateBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error)
+	GetBooking(ctx context.Context, in *GetBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error)
 	ConfirmBooking(ctx context.Context, in *ConfirmBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error)
 	BoardPassenger(ctx context.Context, in *BoardPassengerRequest, opts ...grpc.CallOption) (*BookingResponse, error)
 	ProxyBooking(ctx context.Context, in *ProxyBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error)
@@ -55,6 +57,16 @@ func (c *bookingServiceClient) InitiateBooking(ctx context.Context, in *Initiate
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(BookingResponse)
 	err := c.cc.Invoke(ctx, BookingService_InitiateBooking_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *bookingServiceClient) GetBooking(ctx context.Context, in *GetBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BookingResponse)
+	err := c.cc.Invoke(ctx, BookingService_GetBooking_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -136,6 +148,7 @@ func (c *bookingServiceClient) GetMetrics(ctx context.Context, in *GetMetricsReq
 // for forward compatibility.
 type BookingServiceServer interface {
 	InitiateBooking(context.Context, *InitiateBookingRequest) (*BookingResponse, error)
+	GetBooking(context.Context, *GetBookingRequest) (*BookingResponse, error)
 	ConfirmBooking(context.Context, *ConfirmBookingRequest) (*BookingResponse, error)
 	BoardPassenger(context.Context, *BoardPassengerRequest) (*BookingResponse, error)
 	ProxyBooking(context.Context, *ProxyBookingRequest) (*BookingResponse, error)
@@ -155,6 +168,9 @@ type UnimplementedBookingServiceServer struct{}
 
 func (UnimplementedBookingServiceServer) InitiateBooking(context.Context, *InitiateBookingRequest) (*BookingResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method InitiateBooking not implemented")
+}
+func (UnimplementedBookingServiceServer) GetBooking(context.Context, *GetBookingRequest) (*BookingResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetBooking not implemented")
 }
 func (UnimplementedBookingServiceServer) ConfirmBooking(context.Context, *ConfirmBookingRequest) (*BookingResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ConfirmBooking not implemented")
@@ -212,6 +228,24 @@ func _BookingService_InitiateBooking_Handler(srv interface{}, ctx context.Contex
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(BookingServiceServer).InitiateBooking(ctx, req.(*InitiateBookingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BookingService_GetBooking_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetBookingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BookingServiceServer).GetBooking(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BookingService_GetBooking_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BookingServiceServer).GetBooking(ctx, req.(*GetBookingRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -352,6 +386,10 @@ var BookingService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "InitiateBooking",
 			Handler:    _BookingService_InitiateBooking_Handler,
+		},
+		{
+			MethodName: "GetBooking",
+			Handler:    _BookingService_GetBooking_Handler,
 		},
 		{
 			MethodName: "ConfirmBooking",

@@ -6,6 +6,7 @@ option go_package = "github.com/biruk/bus-ticket/booking-service/proto";
 
 service BookingService {
   rpc InitiateBooking(InitiateBookingRequest) returns (BookingResponse);
+  rpc GetBooking(GetBookingRequest) returns (BookingResponse);
   rpc ConfirmBooking(ConfirmBookingRequest) returns (BookingResponse);
   rpc BoardPassenger(BoardPassengerRequest) returns (BookingResponse);
   rpc ProxyBooking(ProxyBookingRequest) returns (BookingResponse);
@@ -63,6 +64,10 @@ message InitiateBookingRequest {
   string seat_number = 3;
   double price = 4;
   string company_id = 5;
+}
+
+message GetBookingRequest {
+  string booking_id = 1;
 }
 
 message ConfirmBookingRequest {

@@ -137,6 +137,33 @@ func (q *Queries) GetBoardingManifest(ctx context.Context, scheduleID pgtype.UUI
 	return items, nil
 }
 
+const getBooking = `-- name: GetBooking :one
+SELECT id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id FROM bookings
+WHERE id = $1 LIMIT 1
+`
+
+func (q *Queries) GetBooking(ctx context.Context, id pgtype.UUID) (Booking, error) {
+	row := q.db.QueryRow(ctx, getBooking, id)
+	var i Booking
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.ScheduleID,
+		&i.SeatNumber,
+		&i.Status,
+		&i.Price,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.PassengerName,
+		&i.PassengerPhone,
+		&i.ProxyBookedBy,
+		&i.BoardedAt,
+		&i.BoardedBy,
+		&i.CompanyID,
+	)
+	return i, err
+}
+
 const getCompanyMetrics = `-- name: GetCompanyMetrics :one
 SELECT 
     COALESCE(SUM(price), 0)::DECIMAL as total_revenue,

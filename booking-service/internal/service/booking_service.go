@@ -29,9 +29,20 @@ func NewBookingService(repo domain.BookingRepository, rLock repository.RedisLock
 }
 
 func (s *bookingService) InitiateBooking(ctx context.Context, userID, scheduleID, companyID, seatNumber string, price float64) (*domain.Booking, string, error) {
+	// 1. Price Integrity: Fetch real price from Fleet Service
+	sched, err := s.fleetClient.GetSchedule(ctx, &fleetpb.GetScheduleRequest{Id: scheduleID})
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to verify schedule price: %w", err)
+	}
+
+	officialPrice := sched.Price
+	if price != 0 && price != officialPrice {
+		return nil, "", fmt.Errorf("price mismatch: provided %.2f, official %.2f", price, officialPrice)
+	}
+
 	lockKey := fmt.Sprintf("seat_lock:%s:%s", scheduleID, seatNumber)
 
-	// 1. Acquire Redis Lock (10 minute hold)
+	// 2. Acquire Redis Lock (10 minute hold)
 	locked, err := s.redisLock.AcquireLock(ctx, lockKey, 10*time.Minute)
 	if err != nil {
 		return nil, "", fmt.Errorf("system error acquiring lock: %w", err)
@@ -40,18 +51,18 @@ func (s *bookingService) InitiateBooking(ctx context.Context, userID, scheduleID
 		return nil, "", fmt.Errorf("seat already locked or taken by another user")
 	}
 
-	// 2. Insert PENDING booking to Postgres safely (No passenger name for self-service init)
-	booking, err := s.repo.CreateBooking(ctx, userID, scheduleID, companyID, seatNumber, "PENDING", price, "", "", "")
+	// 3. Insert PENDING booking to Postgres safely (No passenger name for self-service init)
+	booking, err := s.repo.CreateBooking(ctx, userID, scheduleID, companyID, seatNumber, "PENDING", officialPrice, "", "", "")
 	if err != nil {
 		_ = s.redisLock.ReleaseLock(ctx, lockKey)
 		return nil, "", fmt.Errorf("failed to record pending database entry: %w", err)
 	}
 
-	// 3. Initiate PaymentIntent Generation via Payment Service
+	// 4. Initiate PaymentIntent Generation via Payment Service using the official fleet price
 	payReq := &pb.CreatePaymentIntentRequest{
 		UserId:    userID,
 		BookingId: booking.ID,
-		Amount:    price,
+		Amount:    officialPrice,
 	}
 
 	payRes, err := s.paymentClient.CreatePaymentIntent(ctx, payReq)
@@ -62,6 +73,10 @@ func (s *bookingService) InitiateBooking(ctx context.Context, userID, scheduleID
 	}
 
 	return booking, payRes.ClientSecret, nil
+}
+
+func (s *bookingService) GetBooking(ctx context.Context, bookingID string) (*domain.Booking, error) {
+	return s.repo.GetBooking(ctx, bookingID)
 }
 
 func (s *bookingService) ConfirmBooking(ctx context.Context, bookingID, userID string) (*domain.Booking, error) {

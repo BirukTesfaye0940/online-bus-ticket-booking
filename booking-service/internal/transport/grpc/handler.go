@@ -29,6 +29,15 @@ func (h *BookingHandler) InitiateBooking(ctx context.Context, req *pb.InitiateBo
 	return res, nil
 }
 
+func (h *BookingHandler) GetBooking(ctx context.Context, req *pb.GetBookingRequest) (*pb.BookingResponse, error) {
+	b, err := h.service.GetBooking(ctx, req.BookingId)
+	if err != nil {
+		return nil, status.Errorf(codes.NotFound, "booking not found: %v", err)
+	}
+
+	return toProtoBooking(b), nil
+}
+
 func (h *BookingHandler) ConfirmBooking(ctx context.Context, req *pb.ConfirmBookingRequest) (*pb.BookingResponse, error) {
 	b, err := h.service.ConfirmBooking(ctx, req.BookingId, req.UserId)
 	if err != nil {

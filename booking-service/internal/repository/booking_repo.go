@@ -39,6 +39,15 @@ func (r *bookingRepository) CreateBooking(ctx context.Context, userID, scheduleI
 	return r.toDomainBooking(b), nil
 }
 
+func (r *bookingRepository) GetBooking(ctx context.Context, bookingID string) (*domain.Booking, error) {
+	b, err := r.queries.GetBooking(ctx, r.stringToUUID(bookingID))
+	if err != nil {
+		return nil, err
+	}
+
+	return r.toDomainBooking(b), nil
+}
+
 func (r *bookingRepository) UpdateBookingStatus(ctx context.Context, bookingID string, status string) (*domain.Booking, error) {
 	b, err := r.queries.UpdateBookingStatus(ctx, UpdateBookingStatusParams{
 		ID:     r.stringToUUID(bookingID),
@@ -131,6 +140,7 @@ func (r *bookingRepository) toDomainBooking(b Booking) *domain.Booking {
 		ID:             r.uuidToString(b.ID),
 		UserID:         r.uuidToString(b.UserID),
 		ScheduleID:     r.uuidToString(b.ScheduleID),
+		CompanyID:      r.uuidToString(b.CompanyID),
 		SeatNumber:     b.SeatNumber,
 		Status:         b.Status,
 		Price:          p.Float64,
