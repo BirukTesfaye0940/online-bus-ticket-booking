@@ -6,6 +6,7 @@ option go_package = "github.com/biruk/bus-ticket/payment-service/proto";
 
 service PaymentService {
   rpc CreatePaymentIntent(CreatePaymentIntentRequest) returns (CreatePaymentIntentResponse);
+  rpc CancelPaymentIntent(CancelPaymentIntentRequest) returns (CancelPaymentIntentResponse);
   rpc HandleWebhook(WebhookRequest) returns (WebhookResponse);
 }
 
@@ -17,6 +18,15 @@ message CreatePaymentIntentRequest {
 
 message CreatePaymentIntentResponse {
   string client_secret = 1;
+}
+
+message CancelPaymentIntentRequest {
+  string booking_id = 1;
+}
+
+message CancelPaymentIntentResponse {
+  bool cancelled = 1;
+  string status = 2;
 }
 
 message WebhookRequest {

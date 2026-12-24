@@ -16,6 +16,10 @@ type fakeBookingRepo struct {
 	createFn       func(ctx context.Context, userID, scheduleID, companyID, seatNumber, status string, price float64, passengerName, passengerPhone, proxyBookedBy string) (*domain.Booking, error)
 	getFn          func(ctx context.Context, bookingID string) (*domain.Booking, error)
 	updateStatusFn func(ctx context.Context, bookingID string, status string) (*domain.Booking, error)
+	confirmFn      func(ctx context.Context, bookingID string) (*domain.Booking, error)
+	cancelFn       func(ctx context.Context, bookingID string) (*domain.Booking, error)
+	expireFn       func(ctx context.Context, olderThan time.Duration) ([]*domain.Booking, error)
+	boardFn        func(ctx context.Context, bookingID, staffID string) (*domain.Booking, error)
 }
 
 func (f *fakeBookingRepo) CreateBooking(ctx context.Context, userID, scheduleID, companyID, seatNumber, status string, price float64, passengerName, passengerPhone, proxyBookedBy string) (*domain.Booking, error) {
@@ -47,7 +51,31 @@ func (f *fakeBookingRepo) UpdateBookingStatus(ctx context.Context, bookingID str
 	return &domain.Booking{ID: bookingID, Status: status}, nil
 }
 
+func (f *fakeBookingRepo) ConfirmBooking(ctx context.Context, bookingID string) (*domain.Booking, error) {
+	if f.confirmFn != nil {
+		return f.confirmFn(ctx, bookingID)
+	}
+	return &domain.Booking{ID: bookingID, Status: "CONFIRMED"}, nil
+}
+
+func (f *fakeBookingRepo) CancelBooking(ctx context.Context, bookingID string) (*domain.Booking, error) {
+	if f.cancelFn != nil {
+		return f.cancelFn(ctx, bookingID)
+	}
+	return &domain.Booking{ID: bookingID, Status: "CANCELLED"}, nil
+}
+
+func (f *fakeBookingRepo) ExpireStalePendingBookings(ctx context.Context, olderThan time.Duration) ([]*domain.Booking, error) {
+	if f.expireFn != nil {
+		return f.expireFn(ctx, olderThan)
+	}
+	return nil, nil
+}
+
 func (f *fakeBookingRepo) BoardPassenger(ctx context.Context, bookingID, staffID string) (*domain.Booking, error) {
+	if f.boardFn != nil {
+		return f.boardFn(ctx, bookingID, staffID)
+	}
 	return nil, errors.New("not implemented")
 }
 
@@ -66,6 +94,7 @@ func (f *fakeBookingRepo) GetMetrics(ctx context.Context, companyID string) (*do
 type fakeRedisLock struct {
 	acquireCalled bool
 	releaseCalled bool
+	releasedKeys  []string
 	acquireResult bool
 	acquireErr    error
 }
@@ -77,14 +106,17 @@ func (f *fakeRedisLock) AcquireLock(ctx context.Context, key string, expiration 
 
 func (f *fakeRedisLock) ReleaseLock(ctx context.Context, key string) error {
 	f.releaseCalled = true
+	f.releasedKeys = append(f.releasedKeys, key)
 	return nil
 }
 
 type fakePaymentClient struct {
 	pb.PaymentServiceClient
-	lastReq *pb.CreatePaymentIntentRequest
-	secret  string
-	err     error
+	lastReq           *pb.CreatePaymentIntentRequest
+	cancelledBookings []string
+	cancelErrByID     map[string]error
+	secret            string
+	err               error
 }
 
 func (f *fakePaymentClient) CreatePaymentIntent(ctx context.Context, in *pb.CreatePaymentIntentRequest, opts ...grpc.CallOption) (*pb.CreatePaymentIntentResponse, error) {
@@ -93,6 +125,14 @@ func (f *fakePaymentClient) CreatePaymentIntent(ctx context.Context, in *pb.Crea
 		return nil, f.err
 	}
 	return &pb.CreatePaymentIntentResponse{ClientSecret: f.secret}, nil
+}
+
+func (f *fakePaymentClient) CancelPaymentIntent(ctx context.Context, in *pb.CancelPaymentIntentRequest, opts ...grpc.CallOption) (*pb.CancelPaymentIntentResponse, error) {
+	f.cancelledBookings = append(f.cancelledBookings, in.BookingId)
+	if err, ok := f.cancelErrByID[in.BookingId]; ok {
+		return nil, err
+	}
+	return &pb.CancelPaymentIntentResponse{Cancelled: true, Status: "CANCELLED"}, nil
 }
 
 type fakeFleetClient struct {
@@ -240,5 +280,158 @@ func TestGetBooking_ReturnsBookingFromRepo(t *testing.T) {
 	}
 	if b.ID != "booking-42" || b.CompanyID != "comp-1" || b.Status != "CONFIRMED" {
 		t.Fatalf("unexpected booking: %+v", b)
+	}
+}
+
+func TestConfirmBooking_IdempotentAndGuardsStatuses(t *testing.T) {
+	cases := []struct {
+		name           string
+		existingStatus string
+		wantStatus     string
+		wantErr        error
+	}{
+		{name: "already confirmed is idempotent", existingStatus: "CONFIRMED", wantStatus: "CONFIRMED"},
+		{name: "boarded is never downgraded", existingStatus: "BOARDED", wantStatus: "BOARDED"},
+		{name: "expired cannot be confirmed", existingStatus: "EXPIRED", wantErr: domain.ErrBookingNotConfirmable},
+		{name: "cancelled cannot be confirmed", existingStatus: "CANCELLED", wantErr: domain.ErrBookingNotConfirmable},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := &fakeBookingRepo{
+				confirmFn: func(ctx context.Context, bookingID string) (*domain.Booking, error) {
+					return nil, domain.ErrBookingTransitionFailed
+				},
+				getFn: func(ctx context.Context, bookingID string) (*domain.Booking, error) {
+					return &domain.Booking{ID: bookingID, Status: tc.existingStatus}, nil
+				},
+			}
+			svc := NewBookingService(repo, &fakeRedisLock{}, &fakePaymentClient{}, &fakeFleetClient{})
+			b, err := svc.ConfirmBooking(context.Background(), "b-1", "u-1")
+			if tc.wantErr != nil {
+				if !errors.Is(err, tc.wantErr) {
+					t.Fatalf("expected error %v, got %v", tc.wantErr, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if b.Status != tc.wantStatus {
+				t.Fatalf("expected status %q, got %q", tc.wantStatus, b.Status)
+			}
+		})
+	}
+}
+
+func TestCancelBooking_OwnershipAndStatusChecks(t *testing.T) {
+	t.Run("owner can cancel pending and lock is released", func(t *testing.T) {
+		repo := &fakeBookingRepo{
+			getFn: func(ctx context.Context, bookingID string) (*domain.Booking, error) {
+				return &domain.Booking{ID: bookingID, UserID: "u-1", ScheduleID: "s-1", SeatNumber: "A1", Status: "PENDING"}, nil
+			},
+			cancelFn: func(ctx context.Context, bookingID string) (*domain.Booking, error) {
+				return &domain.Booking{ID: bookingID, Status: "CANCELLED"}, nil
+			},
+		}
+		lock := &fakeRedisLock{}
+		svc := NewBookingService(repo, lock, &fakePaymentClient{}, &fakeFleetClient{})
+
+		b, err := svc.CancelBooking(context.Background(), "b-1", "u-1", "ROLE_PASSENGER", "")
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if b.Status != "CANCELLED" || !lock.releaseCalled {
+			t.Fatalf("expected cancelled booking and lock release, got status=%q released=%v", b.Status, lock.releaseCalled)
+		}
+	})
+
+	t.Run("different passenger gets forbidden", func(t *testing.T) {
+		repo := &fakeBookingRepo{
+			getFn: func(ctx context.Context, bookingID string) (*domain.Booking, error) {
+				return &domain.Booking{ID: bookingID, UserID: "u-owner", CompanyID: "c-1", Status: "CONFIRMED"}, nil
+			},
+			cancelFn: func(ctx context.Context, bookingID string) (*domain.Booking, error) {
+				t.Fatal("CancelBooking repo method must not be called for non-owner")
+				return nil, nil
+			},
+		}
+		svc := NewBookingService(repo, &fakeRedisLock{}, &fakePaymentClient{}, &fakeFleetClient{})
+		_, err := svc.CancelBooking(context.Background(), "b-1", "u-other", "ROLE_PASSENGER", "")
+		if !errors.Is(err, domain.ErrForbidden) {
+			t.Fatalf("expected ErrForbidden, got %v", err)
+		}
+	})
+
+	t.Run("same company staff can cancel", func(t *testing.T) {
+		repo := &fakeBookingRepo{
+			getFn: func(ctx context.Context, bookingID string) (*domain.Booking, error) {
+				return &domain.Booking{ID: bookingID, UserID: "", CompanyID: "c-1", ScheduleID: "s-1", SeatNumber: "B2", Status: "CONFIRMED"}, nil
+			},
+		}
+		svc := NewBookingService(repo, &fakeRedisLock{}, &fakePaymentClient{}, &fakeFleetClient{})
+		b, err := svc.CancelBooking(context.Background(), "b-proxy", "staff-1", "ROLE_STAFF", "c-1")
+		if err != nil || b.Status != "CANCELLED" {
+			t.Fatalf("expected staff cancel to succeed, got b=%+v err=%v", b, err)
+		}
+	})
+
+	t.Run("boarded booking cannot be cancelled", func(t *testing.T) {
+		repo := &fakeBookingRepo{
+			getFn: func(ctx context.Context, bookingID string) (*domain.Booking, error) {
+				return &domain.Booking{ID: bookingID, UserID: "u-1", Status: "BOARDED"}, nil
+			},
+		}
+		svc := NewBookingService(repo, &fakeRedisLock{}, &fakePaymentClient{}, &fakeFleetClient{})
+		_, err := svc.CancelBooking(context.Background(), "b-1", "u-1", "ROLE_PASSENGER", "")
+		if !errors.Is(err, domain.ErrBookingNotCancellable) {
+			t.Fatalf("expected ErrBookingNotCancellable, got %v", err)
+		}
+	})
+}
+
+func TestExpireStalePendingBookings_ReleasesLocksAndCancelsPaymentIntents(t *testing.T) {
+	repo := &fakeBookingRepo{
+		expireFn: func(ctx context.Context, olderThan time.Duration) ([]*domain.Booking, error) {
+			return []*domain.Booking{
+				{ID: "b-1", ScheduleID: "s-1", SeatNumber: "A1", Status: "EXPIRED"},
+				{ID: "b-2", ScheduleID: "s-1", SeatNumber: "A2", Status: "EXPIRED"},
+			}, nil
+		},
+	}
+	lock := &fakeRedisLock{}
+	pay := &fakePaymentClient{
+		cancelErrByID: map[string]error{"b-1": errors.New("temporary stripe error")},
+	}
+	svc := NewBookingService(repo, lock, pay, &fakeFleetClient{})
+
+	count, err := svc.ExpireStalePendingBookings(context.Background(), 10*time.Minute)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if count != 2 {
+		t.Fatalf("expected 2 expired bookings, got %d", count)
+	}
+	if len(lock.releasedKeys) != 2 {
+		t.Fatalf("expected 2 released locks, got %v", lock.releasedKeys)
+	}
+	if len(pay.cancelledBookings) != 2 {
+		t.Fatalf("expected both bookings to attempt PaymentIntent cancellation, got %v", pay.cancelledBookings)
+	}
+}
+
+func TestBoardPassenger_RejectsNonConfirmed(t *testing.T) {
+	repo := &fakeBookingRepo{
+		boardFn: func(ctx context.Context, bookingID, staffID string) (*domain.Booking, error) {
+			return nil, domain.ErrBookingTransitionFailed
+		},
+		getFn: func(ctx context.Context, bookingID string) (*domain.Booking, error) {
+			return &domain.Booking{ID: bookingID, Status: "CANCELLED"}, nil
+		},
+	}
+	svc := NewBookingService(repo, &fakeRedisLock{}, &fakePaymentClient{}, &fakeFleetClient{})
+	_, err := svc.BoardPassenger(context.Background(), "b-1", "staff-1")
+	if !errors.Is(err, domain.ErrBookingNotBoardable) {
+		t.Fatalf("expected ErrBookingNotBoardable, got %v", err)
 	}
 }

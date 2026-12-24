@@ -8,6 +8,8 @@ import (
 	"github.com/biruk/bus-ticket/api-gateway/internal/middleware"
 	pb "github.com/biruk/bus-ticket/api-gateway/internal/proto/booking"
 	"github.com/go-chi/chi/v5"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type BookingHandler struct {
@@ -69,6 +71,44 @@ func (h *BookingHandler) GetMetrics(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	writeProtoJSON(w, http.StatusOK, resp)
+}
+
+func (h *BookingHandler) CancelBooking(w http.ResponseWriter, r *http.Request) {
+	bookingID := chi.URLParam(r, "id")
+	if bookingID == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "missing booking id"})
+		return
+	}
+
+	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	if !ok || userID == "" {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required"})
+		return
+	}
+	role, _ := r.Context().Value(middleware.RoleKey).(string)
+	companyID, _ := r.Context().Value(middleware.CompanyIDKey).(string)
+
+	resp, err := h.bookingClient.CancelBooking(r.Context(), &pb.CancelBookingRequest{
+		BookingId: bookingID,
+		UserId:    userID,
+		Role:      role,
+		CompanyId: companyID,
+	})
+	if err != nil {
+		switch status.Code(err) {
+		case codes.NotFound:
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "booking not found"})
+		case codes.PermissionDenied:
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "not authorized to cancel this booking"})
+		case codes.FailedPrecondition:
+			writeJSON(w, http.StatusConflict, map[string]string{"error": status.Convert(err).Message()})
+		default:
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		}
 		return
 	}
 

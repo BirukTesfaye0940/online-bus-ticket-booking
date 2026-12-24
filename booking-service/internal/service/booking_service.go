@@ -80,15 +80,43 @@ func (s *bookingService) GetBooking(ctx context.Context, bookingID string) (*dom
 }
 
 func (s *bookingService) ConfirmBooking(ctx context.Context, bookingID, userID string) (*domain.Booking, error) {
-	return s.repo.UpdateBookingStatus(ctx, bookingID, "CONFIRMED")
+	b, err := s.repo.ConfirmBooking(ctx, bookingID)
+	if err == nil {
+		return b, nil
+	}
+	if !errors.Is(err, domain.ErrBookingTransitionFailed) {
+		return nil, err
+	}
+
+	// Guarded update matched 0 rows; inspect current state for idempotency / conflict handling.
+	existing, getErr := s.repo.GetBooking(ctx, bookingID)
+	if getErr != nil {
+		return nil, getErr
+	}
+
+	switch existing.Status {
+	case "CONFIRMED", "BOARDED":
+		// Repeated webhook or already-boarded passenger: stay idempotent and never downgrade status.
+		return existing, nil
+	default:
+		// EXPIRED, CANCELLED, FAILED, etc.: do not overwrite.
+		return nil, fmt.Errorf("%w: %s", domain.ErrBookingNotConfirmable, existing.Status)
+	}
 }
 
 func (s *bookingService) BoardPassenger(ctx context.Context, bookingID, staffID string) (*domain.Booking, error) {
-	// 1. Fetch booking to verify company cross-tenant security
-	// In a real system, we might have a GetBooking repo method.
-	// We'll proceed with the assumption that staff_id context provides company_id which we should validate.
-	// For now, repo.BoardPassenger implements the status update.
-	return s.repo.BoardPassenger(ctx, bookingID, staffID)
+	b, err := s.repo.BoardPassenger(ctx, bookingID, staffID)
+	if err != nil {
+		if errors.Is(err, domain.ErrBookingTransitionFailed) {
+			existing, getErr := s.repo.GetBooking(ctx, bookingID)
+			if getErr != nil {
+				return nil, getErr
+			}
+			return nil, fmt.Errorf("%w: %s", domain.ErrBookingNotBoardable, existing.Status)
+		}
+		return nil, err
+	}
+	return b, nil
 }
 
 func (s *bookingService) ProxyBooking(ctx context.Context, scheduleID, companyID, seatNumber, passengerName, passengerPhone, staffID string, price float64) (*domain.Booking, error) {
@@ -125,8 +153,68 @@ func (s *bookingService) ProxyBooking(ctx context.Context, scheduleID, companyID
 	return booking, nil
 }
 
-func (s *bookingService) CancelBooking(ctx context.Context, bookingID, userID string) (*domain.Booking, error) {
-	return s.repo.UpdateBookingStatus(ctx, bookingID, "CANCELLED")
+func (s *bookingService) CancelBooking(ctx context.Context, bookingID, userID, role, companyID string) (*domain.Booking, error) {
+	existing, err := s.repo.GetBooking(ctx, bookingID)
+	if err != nil {
+		return nil, err
+	}
+
+	if !canCancelBooking(existing, userID, role, companyID) {
+		return nil, domain.ErrForbidden
+	}
+
+	if existing.Status != "PENDING" && existing.Status != "CONFIRMED" {
+		return nil, fmt.Errorf("%w: %s", domain.ErrBookingNotCancellable, existing.Status)
+	}
+
+	cancelled, err := s.repo.CancelBooking(ctx, bookingID)
+	if err != nil {
+		if errors.Is(err, domain.ErrBookingTransitionFailed) {
+			return nil, fmt.Errorf("%w: %s", domain.ErrBookingNotCancellable, existing.Status)
+		}
+		return nil, err
+	}
+
+	lockKey := fmt.Sprintf("seat_lock:%s:%s", existing.ScheduleID, existing.SeatNumber)
+	_ = s.redisLock.ReleaseLock(ctx, lockKey)
+
+	return cancelled, nil
+}
+
+func (s *bookingService) ExpireStalePendingBookings(ctx context.Context, olderThan time.Duration) (int, error) {
+	expired, err := s.repo.ExpireStalePendingBookings(ctx, olderThan)
+	if err != nil {
+		return 0, err
+	}
+
+	for _, b := range expired {
+		lockKey := fmt.Sprintf("seat_lock:%s:%s", b.ScheduleID, b.SeatNumber)
+		_ = s.redisLock.ReleaseLock(ctx, lockKey)
+
+		// Cancel the Stripe PaymentIntent best-effort with a short timeout.
+		if s.paymentClient != nil {
+			payCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+			_, _ = s.paymentClient.CancelPaymentIntent(payCtx, &pb.CancelPaymentIntentRequest{
+				BookingId: b.ID,
+			})
+			cancel()
+		}
+	}
+
+	return len(expired), nil
+}
+
+func canCancelBooking(b *domain.Booking, userID, role, companyID string) bool {
+	if b.UserID != "" && userID != "" && b.UserID == userID {
+		return true
+	}
+	if role == "ROLE_SUPER_ADMIN" {
+		return true
+	}
+	if (role == "ROLE_STAFF" || role == "ROLE_BUS_WORKER_ADMIN") && companyID != "" && b.CompanyID == companyID {
+		return true
+	}
+	return false
 }
 
 func (s *bookingService) ListUserBookings(ctx context.Context, userID string, limit, offset int32) ([]*domain.Booking, error) {

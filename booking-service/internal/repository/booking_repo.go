@@ -2,10 +2,13 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"time"
 
 	"github.com/biruk/bus-ticket/booking-service/internal/domain"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -42,10 +45,51 @@ func (r *bookingRepository) CreateBooking(ctx context.Context, userID, scheduleI
 func (r *bookingRepository) GetBooking(ctx context.Context, bookingID string) (*domain.Booking, error) {
 	b, err := r.queries.GetBooking(ctx, r.stringToUUID(bookingID))
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, domain.ErrBookingNotFound
+		}
 		return nil, err
 	}
 
 	return r.toDomainBooking(b), nil
+}
+
+func (r *bookingRepository) ConfirmBooking(ctx context.Context, bookingID string) (*domain.Booking, error) {
+	b, err := r.queries.ConfirmBooking(ctx, r.stringToUUID(bookingID))
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, domain.ErrBookingTransitionFailed
+		}
+		return nil, err
+	}
+
+	return r.toDomainBooking(b), nil
+}
+
+func (r *bookingRepository) CancelBooking(ctx context.Context, bookingID string) (*domain.Booking, error) {
+	b, err := r.queries.CancelBooking(ctx, r.stringToUUID(bookingID))
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, domain.ErrBookingTransitionFailed
+		}
+		return nil, err
+	}
+
+	return r.toDomainBooking(b), nil
+}
+
+func (r *bookingRepository) ExpireStalePendingBookings(ctx context.Context, olderThan time.Duration) ([]*domain.Booking, error) {
+	seconds := int64(olderThan.Seconds())
+	rows, err := r.queries.ExpireStalePendingBookings(ctx, seconds)
+	if err != nil {
+		return nil, err
+	}
+
+	res := make([]*domain.Booking, len(rows))
+	for i, b := range rows {
+		res[i] = r.toDomainBooking(b)
+	}
+	return res, nil
 }
 
 func (r *bookingRepository) UpdateBookingStatus(ctx context.Context, bookingID string, status string) (*domain.Booking, error) {
@@ -66,6 +110,9 @@ func (r *bookingRepository) BoardPassenger(ctx context.Context, bookingID, staff
 		BoardedBy: r.stringToUUID(staffID),
 	})
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, domain.ErrBookingTransitionFailed
+		}
 		return nil, err
 	}
 

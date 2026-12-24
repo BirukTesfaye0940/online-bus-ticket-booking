@@ -29,6 +29,18 @@ func (h *PaymentHandler) CreatePaymentIntent(ctx context.Context, req *pb.Create
 	}, nil
 }
 
+func (h *PaymentHandler) CancelPaymentIntent(ctx context.Context, req *pb.CancelPaymentIntentRequest) (*pb.CancelPaymentIntentResponse, error) {
+	cancelled, st, err := h.svc.CancelPaymentIntent(ctx, req.BookingId)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "failed cancelling payment intent: %v", err)
+	}
+
+	return &pb.CancelPaymentIntentResponse{
+		Cancelled: cancelled,
+		Status:    st,
+	}, nil
+}
+
 // HandleWebhook validates webhooks dynamically directly passed through Gateway logic explicit organically cleanly structurally correctly functionally flawlessly safely securely efficiently logically seamlessly cleanly efficiently accurately
 func (h *PaymentHandler) HandleWebhook(ctx context.Context, req *pb.WebhookRequest) (*pb.WebhookResponse, error) {
 	err := h.svc.HandleWebhook(ctx, req.Payload, req.Signature)

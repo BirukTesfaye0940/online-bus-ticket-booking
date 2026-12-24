@@ -125,6 +125,102 @@ func (x *CreatePaymentIntentResponse) GetClientSecret() string {
 	return ""
 }
 
+type CancelPaymentIntentRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	BookingId     string                 `protobuf:"bytes,1,opt,name=booking_id,json=bookingId,proto3" json:"booking_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CancelPaymentIntentRequest) Reset() {
+	*x = CancelPaymentIntentRequest{}
+	mi := &file_payment_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CancelPaymentIntentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CancelPaymentIntentRequest) ProtoMessage() {}
+
+func (x *CancelPaymentIntentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_payment_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CancelPaymentIntentRequest.ProtoReflect.Descriptor instead.
+func (*CancelPaymentIntentRequest) Descriptor() ([]byte, []int) {
+	return file_payment_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *CancelPaymentIntentRequest) GetBookingId() string {
+	if x != nil {
+		return x.BookingId
+	}
+	return ""
+}
+
+type CancelPaymentIntentResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Cancelled     bool                   `protobuf:"varint,1,opt,name=cancelled,proto3" json:"cancelled,omitempty"`
+	Status        string                 `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CancelPaymentIntentResponse) Reset() {
+	*x = CancelPaymentIntentResponse{}
+	mi := &file_payment_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CancelPaymentIntentResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CancelPaymentIntentResponse) ProtoMessage() {}
+
+func (x *CancelPaymentIntentResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_payment_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CancelPaymentIntentResponse.ProtoReflect.Descriptor instead.
+func (*CancelPaymentIntentResponse) Descriptor() ([]byte, []int) {
+	return file_payment_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *CancelPaymentIntentResponse) GetCancelled() bool {
+	if x != nil {
+		return x.Cancelled
+	}
+	return false
+}
+
+func (x *CancelPaymentIntentResponse) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
 type WebhookRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Payload       []byte                 `protobuf:"bytes,1,opt,name=payload,proto3" json:"payload,omitempty"`
@@ -135,7 +231,7 @@ type WebhookRequest struct {
 
 func (x *WebhookRequest) Reset() {
 	*x = WebhookRequest{}
-	mi := &file_payment_proto_msgTypes[2]
+	mi := &file_payment_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -147,7 +243,7 @@ func (x *WebhookRequest) String() string {
 func (*WebhookRequest) ProtoMessage() {}
 
 func (x *WebhookRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_payment_proto_msgTypes[2]
+	mi := &file_payment_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -160,7 +256,7 @@ func (x *WebhookRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WebhookRequest.ProtoReflect.Descriptor instead.
 func (*WebhookRequest) Descriptor() ([]byte, []int) {
-	return file_payment_proto_rawDescGZIP(), []int{2}
+	return file_payment_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *WebhookRequest) GetPayload() []byte {
@@ -186,7 +282,7 @@ type WebhookResponse struct {
 
 func (x *WebhookResponse) Reset() {
 	*x = WebhookResponse{}
-	mi := &file_payment_proto_msgTypes[3]
+	mi := &file_payment_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -198,7 +294,7 @@ func (x *WebhookResponse) String() string {
 func (*WebhookResponse) ProtoMessage() {}
 
 func (x *WebhookResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_payment_proto_msgTypes[3]
+	mi := &file_payment_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -211,7 +307,7 @@ func (x *WebhookResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WebhookResponse.ProtoReflect.Descriptor instead.
 func (*WebhookResponse) Descriptor() ([]byte, []int) {
-	return file_payment_proto_rawDescGZIP(), []int{3}
+	return file_payment_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *WebhookResponse) GetSuccess() bool {
@@ -232,14 +328,21 @@ const file_payment_proto_rawDesc = "" +
 	"booking_id\x18\x02 \x01(\tR\tbookingId\x12\x16\n" +
 	"\x06amount\x18\x03 \x01(\x01R\x06amount\"B\n" +
 	"\x1bCreatePaymentIntentResponse\x12#\n" +
-	"\rclient_secret\x18\x01 \x01(\tR\fclientSecret\"H\n" +
+	"\rclient_secret\x18\x01 \x01(\tR\fclientSecret\";\n" +
+	"\x1aCancelPaymentIntentRequest\x12\x1d\n" +
+	"\n" +
+	"booking_id\x18\x01 \x01(\tR\tbookingId\"S\n" +
+	"\x1bCancelPaymentIntentResponse\x12\x1c\n" +
+	"\tcancelled\x18\x01 \x01(\bR\tcancelled\x12\x16\n" +
+	"\x06status\x18\x02 \x01(\tR\x06status\"H\n" +
 	"\x0eWebhookRequest\x12\x18\n" +
 	"\apayload\x18\x01 \x01(\fR\apayload\x12\x1c\n" +
 	"\tsignature\x18\x02 \x01(\tR\tsignature\"+\n" +
 	"\x0fWebhookResponse\x12\x18\n" +
-	"\asuccess\x18\x01 \x01(\bR\asuccess2\xb6\x01\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess2\x98\x02\n" +
 	"\x0ePaymentService\x12`\n" +
-	"\x13CreatePaymentIntent\x12#.payment.CreatePaymentIntentRequest\x1a$.payment.CreatePaymentIntentResponse\x12B\n" +
+	"\x13CreatePaymentIntent\x12#.payment.CreatePaymentIntentRequest\x1a$.payment.CreatePaymentIntentResponse\x12`\n" +
+	"\x13CancelPaymentIntent\x12#.payment.CancelPaymentIntentRequest\x1a$.payment.CancelPaymentIntentResponse\x12B\n" +
 	"\rHandleWebhook\x12\x17.payment.WebhookRequest\x1a\x18.payment.WebhookResponseB3Z1github.com/biruk/bus-ticket/payment-service/protob\x06proto3"
 
 var (
@@ -254,20 +357,24 @@ func file_payment_proto_rawDescGZIP() []byte {
 	return file_payment_proto_rawDescData
 }
 
-var file_payment_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_payment_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_payment_proto_goTypes = []any{
 	(*CreatePaymentIntentRequest)(nil),  // 0: payment.CreatePaymentIntentRequest
 	(*CreatePaymentIntentResponse)(nil), // 1: payment.CreatePaymentIntentResponse
-	(*WebhookRequest)(nil),              // 2: payment.WebhookRequest
-	(*WebhookResponse)(nil),             // 3: payment.WebhookResponse
+	(*CancelPaymentIntentRequest)(nil),  // 2: payment.CancelPaymentIntentRequest
+	(*CancelPaymentIntentResponse)(nil), // 3: payment.CancelPaymentIntentResponse
+	(*WebhookRequest)(nil),              // 4: payment.WebhookRequest
+	(*WebhookResponse)(nil),             // 5: payment.WebhookResponse
 }
 var file_payment_proto_depIdxs = []int32{
 	0, // 0: payment.PaymentService.CreatePaymentIntent:input_type -> payment.CreatePaymentIntentRequest
-	2, // 1: payment.PaymentService.HandleWebhook:input_type -> payment.WebhookRequest
-	1, // 2: payment.PaymentService.CreatePaymentIntent:output_type -> payment.CreatePaymentIntentResponse
-	3, // 3: payment.PaymentService.HandleWebhook:output_type -> payment.WebhookResponse
-	2, // [2:4] is the sub-list for method output_type
-	0, // [0:2] is the sub-list for method input_type
+	2, // 1: payment.PaymentService.CancelPaymentIntent:input_type -> payment.CancelPaymentIntentRequest
+	4, // 2: payment.PaymentService.HandleWebhook:input_type -> payment.WebhookRequest
+	1, // 3: payment.PaymentService.CreatePaymentIntent:output_type -> payment.CreatePaymentIntentResponse
+	3, // 4: payment.PaymentService.CancelPaymentIntent:output_type -> payment.CancelPaymentIntentResponse
+	5, // 5: payment.PaymentService.HandleWebhook:output_type -> payment.WebhookResponse
+	3, // [3:6] is the sub-list for method output_type
+	0, // [0:3] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -284,7 +391,7 @@ func file_payment_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_payment_proto_rawDesc), len(file_payment_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

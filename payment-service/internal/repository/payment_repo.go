@@ -2,9 +2,11 @@ package repository
 
 import (
 	"context"
+	"errors"
 
 	"github.com/biruk/bus-ticket/payment-service/internal/domain"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -45,6 +47,30 @@ func (r *paymentRepository) CreateTransaction(ctx context.Context, bookingID, us
 	}, nil
 }
 
+func (r *paymentRepository) GetTransactionByBookingID(ctx context.Context, bookingID string) (*domain.Transaction, error) {
+	t, err := r.queries.GetTransactionByBookingID(ctx, r.stringToUUID(bookingID))
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, domain.ErrTransactionNotFound
+		}
+		return nil, err
+	}
+
+	return r.toDomainTransaction(t), nil
+}
+
+func (r *paymentRepository) GetTransactionByIntent(ctx context.Context, stripeIntentID string) (*domain.Transaction, error) {
+	t, err := r.queries.GetTransactionByIntent(ctx, stripeIntentID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, domain.ErrTransactionNotFound
+		}
+		return nil, err
+	}
+
+	return r.toDomainTransaction(t), nil
+}
+
 func (r *paymentRepository) UpdateTransactionStatusByIntent(ctx context.Context, stripeIntentID, status string) (*domain.Transaction, error) {
 	t, err := r.queries.UpdateTransactionStatusByIntent(ctx, UpdateTransactionStatusByIntentParams{
 		StripeIntentID: stripeIntentID,
@@ -54,8 +80,11 @@ func (r *paymentRepository) UpdateTransactionStatusByIntent(ctx context.Context,
 		return nil, err
 	}
 
-	val, _ := t.Amount.Float64Value()
+	return r.toDomainTransaction(t), nil
+}
 
+func (r *paymentRepository) toDomainTransaction(t Transaction) *domain.Transaction {
+	val, _ := t.Amount.Float64Value()
 	return &domain.Transaction{
 		ID:             r.uuidToString(t.ID),
 		BookingID:      r.uuidToString(t.BookingID),
@@ -65,7 +94,7 @@ func (r *paymentRepository) UpdateTransactionStatusByIntent(ctx context.Context,
 		Status:         t.Status,
 		CreatedAt:      t.CreatedAt.Time,
 		UpdatedAt:      t.UpdatedAt.Time,
-	}, nil
+	}
 }
 
 func (r *paymentRepository) uuidToString(id pgtype.UUID) string {

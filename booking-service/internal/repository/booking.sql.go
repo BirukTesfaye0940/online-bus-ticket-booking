@@ -14,7 +14,8 @@ import (
 const boardPassenger = `-- name: BoardPassenger :one
 UPDATE bookings
 SET status = 'BOARDED', boarded_at = CURRENT_TIMESTAMP, boarded_by = $2, updated_at = CURRENT_TIMESTAMP
-WHERE id = $1 RETURNING id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id
+WHERE id = $1 AND status = 'CONFIRMED'
+RETURNING id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id
 `
 
 type BoardPassengerParams struct {
@@ -24,6 +25,64 @@ type BoardPassengerParams struct {
 
 func (q *Queries) BoardPassenger(ctx context.Context, arg BoardPassengerParams) (Booking, error) {
 	row := q.db.QueryRow(ctx, boardPassenger, arg.ID, arg.BoardedBy)
+	var i Booking
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.ScheduleID,
+		&i.SeatNumber,
+		&i.Status,
+		&i.Price,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.PassengerName,
+		&i.PassengerPhone,
+		&i.ProxyBookedBy,
+		&i.BoardedAt,
+		&i.BoardedBy,
+		&i.CompanyID,
+	)
+	return i, err
+}
+
+const cancelBooking = `-- name: CancelBooking :one
+UPDATE bookings
+SET status = 'CANCELLED', updated_at = CURRENT_TIMESTAMP
+WHERE id = $1 AND status IN ('PENDING', 'CONFIRMED')
+RETURNING id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id
+`
+
+func (q *Queries) CancelBooking(ctx context.Context, id pgtype.UUID) (Booking, error) {
+	row := q.db.QueryRow(ctx, cancelBooking, id)
+	var i Booking
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.ScheduleID,
+		&i.SeatNumber,
+		&i.Status,
+		&i.Price,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.PassengerName,
+		&i.PassengerPhone,
+		&i.ProxyBookedBy,
+		&i.BoardedAt,
+		&i.BoardedBy,
+		&i.CompanyID,
+	)
+	return i, err
+}
+
+const confirmBooking = `-- name: ConfirmBooking :one
+UPDATE bookings
+SET status = 'CONFIRMED', updated_at = CURRENT_TIMESTAMP
+WHERE id = $1 AND status = 'PENDING'
+RETURNING id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id
+`
+
+func (q *Queries) ConfirmBooking(ctx context.Context, id pgtype.UUID) (Booking, error) {
+	row := q.db.QueryRow(ctx, confirmBooking, id)
 	var i Booking
 	err := row.Scan(
 		&i.ID,
@@ -94,6 +153,49 @@ func (q *Queries) CreateBooking(ctx context.Context, arg CreateBookingParams) (B
 		&i.CompanyID,
 	)
 	return i, err
+}
+
+const expireStalePendingBookings = `-- name: ExpireStalePendingBookings :many
+UPDATE bookings
+SET status = 'EXPIRED', updated_at = CURRENT_TIMESTAMP
+WHERE status = 'PENDING'
+  AND created_at < NOW() - ($1::BIGINT * INTERVAL '1 second')
+RETURNING id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id
+`
+
+func (q *Queries) ExpireStalePendingBookings(ctx context.Context, olderThanSeconds int64) ([]Booking, error) {
+	rows, err := q.db.Query(ctx, expireStalePendingBookings, olderThanSeconds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Booking
+	for rows.Next() {
+		var i Booking
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.ScheduleID,
+			&i.SeatNumber,
+			&i.Status,
+			&i.Price,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.PassengerName,
+			&i.PassengerPhone,
+			&i.ProxyBookedBy,
+			&i.BoardedAt,
+			&i.BoardedBy,
+			&i.CompanyID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const getBoardingManifest = `-- name: GetBoardingManifest :many

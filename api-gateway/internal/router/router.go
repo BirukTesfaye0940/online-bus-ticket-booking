@@ -89,6 +89,7 @@ func New(authClient pb.AuthServiceClient, fleetClient fleetpb.FleetServiceClient
 			r.Group(func(r chi.Router) {
 				r.Post("/", bookingHandler.InitiateBooking)
 				r.Get("/", bookingHandler.ListBookings)
+				r.Post("/{id}/cancel", bookingHandler.CancelBooking)
 			})
 
 			// Staff & Admin routes

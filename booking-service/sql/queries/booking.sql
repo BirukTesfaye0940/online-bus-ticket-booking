@@ -14,10 +14,30 @@ UPDATE bookings
 SET status = $2, updated_at = CURRENT_TIMESTAMP
 WHERE id = $1 RETURNING *;
 
+-- name: ConfirmBooking :one
+UPDATE bookings
+SET status = 'CONFIRMED', updated_at = CURRENT_TIMESTAMP
+WHERE id = $1 AND status = 'PENDING'
+RETURNING *;
+
+-- name: CancelBooking :one
+UPDATE bookings
+SET status = 'CANCELLED', updated_at = CURRENT_TIMESTAMP
+WHERE id = $1 AND status IN ('PENDING', 'CONFIRMED')
+RETURNING *;
+
+-- name: ExpireStalePendingBookings :many
+UPDATE bookings
+SET status = 'EXPIRED', updated_at = CURRENT_TIMESTAMP
+WHERE status = 'PENDING'
+  AND created_at < NOW() - (sqlc.arg('older_than_seconds')::BIGINT * INTERVAL '1 second')
+RETURNING *;
+
 -- name: BoardPassenger :one
 UPDATE bookings
 SET status = 'BOARDED', boarded_at = CURRENT_TIMESTAMP, boarded_by = $2, updated_at = CURRENT_TIMESTAMP
-WHERE id = $1 RETURNING *;
+WHERE id = $1 AND status = 'CONFIRMED'
+RETURNING *;
 
 -- name: ListUserBookings :many
 SELECT * FROM bookings

@@ -79,8 +79,10 @@ func main() {
 	defer fleetConn.Close()
 	fleetClient := fleetpb.NewFleetServiceClient(fleetConn)
 
-	// 5. Mount Core Booking Service
+	// 5. Mount Core Booking Service & Start Expiry Worker (1-minute ticker)
 	bookingSvc := service.NewBookingService(bookingRepo, redisLockLayer, paymentClient, fleetClient)
+	workerCtx, cancelWorker := context.WithCancel(context.Background())
+	go service.StartExpiryWorker(workerCtx, bookingSvc, time.Minute, 10*time.Minute, logger)
 
 	// 6. Connect Transports natively exposing local mapping logic
 	grpcServer := grpc.NewServer()
@@ -105,6 +107,7 @@ func main() {
 	<-quit
 
 	logger.Info("Shutting down booking instance dynamically mapping stops securely")
+	cancelWorker()
 	grpcServer.GracefulStop()
 	logger.Info("Exited cleanly stopping")
 }

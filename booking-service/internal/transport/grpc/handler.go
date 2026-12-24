@@ -2,6 +2,7 @@ package grpc_transport
 
 import (
 	"context"
+	"errors"
 
 	"github.com/biruk/bus-ticket/booking-service/internal/domain"
 	pb "github.com/biruk/bus-ticket/booking-service/proto"
@@ -41,6 +42,12 @@ func (h *BookingHandler) GetBooking(ctx context.Context, req *pb.GetBookingReque
 func (h *BookingHandler) ConfirmBooking(ctx context.Context, req *pb.ConfirmBookingRequest) (*pb.BookingResponse, error) {
 	b, err := h.service.ConfirmBooking(ctx, req.BookingId, req.UserId)
 	if err != nil {
+		if errors.Is(err, domain.ErrBookingNotFound) {
+			return nil, status.Errorf(codes.NotFound, "booking not found: %v", err)
+		}
+		if errors.Is(err, domain.ErrBookingNotConfirmable) {
+			return nil, status.Errorf(codes.FailedPrecondition, "%v", err)
+		}
 		return nil, status.Errorf(codes.Internal, "confirmation failed: %v", err)
 	}
 
@@ -48,8 +55,17 @@ func (h *BookingHandler) ConfirmBooking(ctx context.Context, req *pb.ConfirmBook
 }
 
 func (h *BookingHandler) CancelBooking(ctx context.Context, req *pb.CancelBookingRequest) (*pb.BookingResponse, error) {
-	b, err := h.service.CancelBooking(ctx, req.BookingId, req.UserId)
+	b, err := h.service.CancelBooking(ctx, req.BookingId, req.UserId, req.Role, req.CompanyId)
 	if err != nil {
+		if errors.Is(err, domain.ErrBookingNotFound) {
+			return nil, status.Errorf(codes.NotFound, "booking not found: %v", err)
+		}
+		if errors.Is(err, domain.ErrForbidden) {
+			return nil, status.Errorf(codes.PermissionDenied, "not authorized to cancel this booking")
+		}
+		if errors.Is(err, domain.ErrBookingNotCancellable) {
+			return nil, status.Errorf(codes.FailedPrecondition, "%v", err)
+		}
 		return nil, status.Errorf(codes.Internal, "cancellation failed: %v", err)
 	}
 
@@ -59,6 +75,12 @@ func (h *BookingHandler) CancelBooking(ctx context.Context, req *pb.CancelBookin
 func (h *BookingHandler) BoardPassenger(ctx context.Context, req *pb.BoardPassengerRequest) (*pb.BookingResponse, error) {
 	b, err := h.service.BoardPassenger(ctx, req.BookingId, req.StaffId)
 	if err != nil {
+		if errors.Is(err, domain.ErrBookingNotFound) {
+			return nil, status.Errorf(codes.NotFound, "booking not found: %v", err)
+		}
+		if errors.Is(err, domain.ErrBookingNotBoardable) {
+			return nil, status.Errorf(codes.FailedPrecondition, "%v", err)
+		}
 		return nil, status.Errorf(codes.Internal, "boarding failed: %v", err)
 	}
 

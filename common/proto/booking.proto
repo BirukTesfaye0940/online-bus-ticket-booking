@@ -78,6 +78,8 @@ message ConfirmBookingRequest {
 message CancelBookingRequest {
   string booking_id = 1;
   string user_id = 2;
+  string role = 3;
+  string company_id = 4;
 }
 
 message ListUserBookingsRequest {

@@ -49,6 +49,51 @@ func (q *Queries) CreateTransaction(ctx context.Context, arg CreateTransactionPa
 	return i, err
 }
 
+const getTransactionByBookingID = `-- name: GetTransactionByBookingID :one
+SELECT id, booking_id, user_id, amount, stripe_intent_id, status, created_at, updated_at FROM transactions
+WHERE booking_id = $1
+ORDER BY created_at DESC
+LIMIT 1
+`
+
+func (q *Queries) GetTransactionByBookingID(ctx context.Context, bookingID pgtype.UUID) (Transaction, error) {
+	row := q.db.QueryRow(ctx, getTransactionByBookingID, bookingID)
+	var i Transaction
+	err := row.Scan(
+		&i.ID,
+		&i.BookingID,
+		&i.UserID,
+		&i.Amount,
+		&i.StripeIntentID,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getTransactionByIntent = `-- name: GetTransactionByIntent :one
+SELECT id, booking_id, user_id, amount, stripe_intent_id, status, created_at, updated_at FROM transactions
+WHERE stripe_intent_id = $1
+LIMIT 1
+`
+
+func (q *Queries) GetTransactionByIntent(ctx context.Context, stripeIntentID string) (Transaction, error) {
+	row := q.db.QueryRow(ctx, getTransactionByIntent, stripeIntentID)
+	var i Transaction
+	err := row.Scan(
+		&i.ID,
+		&i.BookingID,
+		&i.UserID,
+		&i.Amount,
+		&i.StripeIntentID,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const updateTransactionStatusByIntent = `-- name: UpdateTransactionStatusByIntent :one
 UPDATE transactions 
 SET status = $2, updated_at = CURRENT_TIMESTAMP
