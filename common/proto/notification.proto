@@ -1,0 +1,52 @@
+syntax = "proto3";
+
+package notification;
+
+option go_package = "github.com/biruk/bus-ticket/notification-service/proto";
+
+service NotificationService {
+  rpc EnqueueNotification(EnqueueNotificationRequest) returns (EnqueueNotificationResponse);
+  rpc CancelBookingReminders(CancelBookingRemindersRequest) returns (CancelBookingRemindersResponse);
+}
+
+enum Channel {
+  CHANNEL_UNSPECIFIED = 0;
+  CHANNEL_EMAIL = 1;
+  CHANNEL_SMS = 2;
+  CHANNEL_PUSH = 3;
+}
+
+enum NotificationType {
+  NOTIFICATION_TYPE_UNSPECIFIED = 0;
+  NOTIFICATION_TYPE_EMAIL_VERIFICATION = 1;
+  NOTIFICATION_TYPE_WELCOME = 2;
+  NOTIFICATION_TYPE_BOOKING_CONFIRMED = 3;
+  NOTIFICATION_TYPE_BOOKING_CANCELLED = 4;
+  NOTIFICATION_TYPE_DEPARTURE_REMINDER = 5;
+}
+
+message EnqueueNotificationRequest {
+  string user_id = 1;        // Optional (empty for proxy bookings)
+  string booking_id = 2;     // Optional (empty for auth emails)
+  Channel channel = 3;
+  NotificationType type = 4;
+  string recipient = 5;      // Email address, phone number, or user/push target
+  string idempotency_key = 6;
+  map<string, string> metadata = 7; // Non-sensitive template fields persisted to history
+  string sensitive_code = 8;        // 6-digit OTP passed only to sender; never persisted to DB
+  string departure_time = 9;        // RFC3339 departure time for DEPARTURE_REMINDER scheduling
+}
+
+message EnqueueNotificationResponse {
+  bool accepted = 1;
+  string notification_id = 2;
+  int32 scheduled_count = 3;
+}
+
+message CancelBookingRemindersRequest {
+  string booking_id = 1;
+}
+
+message CancelBookingRemindersResponse {
+  int32 cancelled_count = 1;
+}
