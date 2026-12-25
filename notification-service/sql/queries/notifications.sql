@@ -56,3 +56,15 @@ WHERE booking_id = $1
   AND type = 'DEPARTURE_REMINDER'
   AND status IN ('QUEUED', 'SCHEDULED')
 RETURNING *;
+
+-- name: ListUserNotifications :many
+SELECT * FROM notifications
+WHERE user_id = $1
+ORDER BY created_at DESC
+LIMIT $2 OFFSET $3;
+
+-- name: ListFailedNotifications :many
+SELECT * FROM notifications
+WHERE status = 'FAILED'
+ORDER BY updated_at DESC
+LIMIT $1 OFFSET $2;

@@ -6,6 +6,8 @@ import (
 
 	"github.com/biruk/bus-ticket/api-gateway/internal/middleware"
 	pb "github.com/biruk/bus-ticket/api-gateway/internal/proto"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 )
@@ -32,6 +34,15 @@ type registerRequest struct {
 type loginRequest struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
+}
+
+type verifyEmailRequest struct {
+	Email string `json:"email"`
+	Code  string `json:"code"`
+}
+
+type resendVerificationRequest struct {
+	Email string `json:"email"`
 }
 
 // --- Handlers ---
@@ -116,6 +127,61 @@ func (h *AuthHandler) GetMe(w http.ResponseWriter, r *http.Request) {
 	resp, err := h.authClient.GetUser(r.Context(), &pb.GetUserRequest{UserId: userID})
 	if err != nil {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "user not found"})
+		return
+	}
+
+	writeProtoJSON(w, http.StatusOK, resp)
+}
+
+// VerifyEmail handles POST /api/v1/auth/verify-email
+func (h *AuthHandler) VerifyEmail(w http.ResponseWriter, r *http.Request) {
+	var req verifyEmailRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"})
+		return
+	}
+
+	resp, err := h.authClient.VerifyEmail(r.Context(), &pb.VerifyEmailRequest{
+		Email: req.Email,
+		Code:  req.Code,
+	})
+	if err != nil {
+		switch status.Code(err) {
+		case codes.InvalidArgument:
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": status.Convert(err).Message()})
+		case codes.NotFound:
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "user not found"})
+		case codes.ResourceExhausted:
+			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": status.Convert(err).Message()})
+		default:
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		}
+		return
+	}
+
+	writeProtoJSON(w, http.StatusOK, resp)
+}
+
+// ResendVerification handles POST /api/v1/auth/resend-verification
+func (h *AuthHandler) ResendVerification(w http.ResponseWriter, r *http.Request) {
+	var req resendVerificationRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"})
+		return
+	}
+
+	resp, err := h.authClient.ResendVerification(r.Context(), &pb.ResendVerificationRequest{
+		Email: req.Email,
+	})
+	if err != nil {
+		switch status.Code(err) {
+		case codes.NotFound:
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "user not found"})
+		case codes.FailedPrecondition:
+			writeJSON(w, http.StatusConflict, map[string]string{"error": status.Convert(err).Message()})
+		default:
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		}
 		return
 	}
 

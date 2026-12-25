@@ -88,6 +88,54 @@ Fetches the currently authenticated user's profile.
 }
 ```
 
+### **Verify Email**
+Verifies a user's email address with the 6-digit code sent on registration (soft verification: users can still log in while `email_verified` is `false`). Controlled on the backend by `EMAIL_VERIFICATION_ENABLED`.
+* **Method:** `POST`
+* **Endpoint:** `/api/v1/auth/verify-email`
+* **Headers:** `Content-Type: application/json`
+
+**Request Body:**
+```json
+{
+  "email": "john.doe@example.com",
+  "code": "482910"
+}
+```
+
+**Response Body (200 OK):**
+```json
+{
+  "verified": true,
+  "user": {
+    "id": "uuid-string",
+    "email": "john.doe@example.com",
+    "full_name": "John Doe",
+    "email_verified": true
+  }
+}
+```
+
+### **Resend Verification Code**
+Invalidates previous unused codes and sends a new 6-digit code.
+* **Method:** `POST`
+* **Endpoint:** `/api/v1/auth/resend-verification`
+* **Headers:** `Content-Type: application/json`
+
+**Request Body:**
+```json
+{
+  "email": "john.doe@example.com"
+}
+```
+
+**Response Body (200 OK):**
+```json
+{
+  "sent": true,
+  "message": "verification code sent"
+}
+```
+
 ---
 
 ## 2. Fleet Service
@@ -207,6 +255,15 @@ Registers a new bus entity to the fleet.
 * **Endpoint:** `/api/v1/bookings?limit=10&offset=0`
 * **Headers:** `Authorization: Bearer <jwt_token>`
 
+### **Cancel Booking**
+Cancels a `PENDING` or `CONFIRMED` booking. Requires booking ownership (or matching-company staff/admin, or `ROLE_SUPER_ADMIN`). Also cancels pending departure reminders and sends a cancellation notice.
+* **Method:** `POST`
+* **Endpoint:** `/api/v1/bookings/{id}/cancel`
+* **Headers:** `Authorization: Bearer <jwt_token>`
+* **Responses:** `200 OK`, `403 Forbidden`, `404 Not Found`, `409 Conflict`
+
+*(Known limitation: automatic refunds for user-cancelled paid bookings are deferred to a later phase.)*
+
 ### **Staff: Board Passenger (QR Scan)**
 Marks a passenger as boarded.
 * **Method:** `POST`
@@ -278,5 +335,51 @@ Accepts asynchronous payload triggers confirming standard Intent completions sec
 * **Method:** `POST`
 * **Endpoint:** `/api/v1/webhooks/stripe`
 * **Headers:** `Stripe-Signature: <string>`
+
+---
+
+## 5. Notification Service
+
+### **List My Notifications**
+Returns the authenticated user's notification history. Verification codes are never stored or returned.
+* **Method:** `GET`
+* **Endpoint:** `/api/v1/notifications?limit=20&offset=0`
+* **Headers:** `Authorization: Bearer <jwt_token>`
+
+**Response Body (200 OK):**
+```json
+{
+  "notifications": [
+    {
+      "id": "uuid-string",
+      "user_id": "uuid-string",
+      "booking_id": "uuid-string",
+      "channel": "CHANNEL_EMAIL",
+      "type": "NOTIFICATION_TYPE_BOOKING_CONFIRMED",
+      "recipient": "john.doe@example.com",
+      "metadata": {
+        "seat_number": "A1",
+        "price": "450.00 ETB"
+      },
+      "status": "SENT",
+      "sent_at": "2026-12-25T12:00:00Z",
+      "created_at": "2026-12-25T11:59:58Z"
+    }
+  ]
+}
+```
+
+### **Admin: List Failed Notifications**
+* **Method:** `GET`
+* **Endpoint:** `/api/v1/admin/notifications/failed?limit=20&offset=0`
+* **Headers:** `Authorization: Bearer <admin_jwt_token>` (`ROLE_SUPER_ADMIN` or `ROLE_BUS_WORKER_ADMIN`)
+
+### **Admin: Retry Failed Notification**
+Re-queues a `FAILED` notification (except `NOTIFICATION_TYPE_EMAIL_VERIFICATION`, because 6-digit codes are not persisted; request a resend instead).
+* **Method:** `POST`
+* **Endpoint:** `/api/v1/admin/notifications/{id}/retry`
+* **Headers:** `Authorization: Bearer <admin_jwt_token>` (`ROLE_SUPER_ADMIN` or `ROLE_BUS_WORKER_ADMIN`)
+* **Responses:** `200 OK`, `404 Not Found`, `409 Conflict`
+
 
 

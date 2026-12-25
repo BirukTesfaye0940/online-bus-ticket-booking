@@ -141,11 +141,43 @@ func (r *notificationRepository) CancelBookingReminders(ctx context.Context, boo
 	return res, nil
 }
 
+func (r *notificationRepository) ListUserNotifications(ctx context.Context, userID string, limit, offset int32) ([]*domain.Notification, error) {
+	rows, err := r.queries.ListUserNotifications(ctx, ListUserNotificationsParams{
+		UserID: stringToUUID(userID),
+		Limit:  limit,
+		Offset: offset,
+	})
+	if err != nil {
+		return nil, err
+	}
+	res := make([]*domain.Notification, len(rows))
+	for i, row := range rows {
+		res[i] = toDomainNotification(row)
+	}
+	return res, nil
+}
+
+func (r *notificationRepository) ListFailedNotifications(ctx context.Context, limit, offset int32) ([]*domain.Notification, error) {
+	rows, err := r.queries.ListFailedNotifications(ctx, ListFailedNotificationsParams{
+		Limit:  limit,
+		Offset: offset,
+	})
+	if err != nil {
+		return nil, err
+	}
+	res := make([]*domain.Notification, len(rows))
+	for i, row := range rows {
+		res[i] = toDomainNotification(row)
+	}
+	return res, nil
+}
+
 func toDomainNotification(row Notification) *domain.Notification {
 	meta := map[string]string{}
 	if len(row.Metadata) > 0 {
 		_ = json.Unmarshal(row.Metadata, &meta)
 	}
+	meta = domain.SanitizeMetadata(meta)
 
 	var scheduledAt, sentAt *time.Time
 	if row.ScheduledAt.Valid {

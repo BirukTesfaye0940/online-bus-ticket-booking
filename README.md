@@ -15,9 +15,9 @@ bus-ticket/
 ├── booking-service/      # Seat selection, locking, ticket management
 ├── fleet-service/        # Bus fleet, routes, and schedule management
 ├── payment-service/      # Telebirr, Chapa, and Stripe payment integration
-├── notification-service/ # SMS & push notifications (coming soon)
+├── notification-service/ # Async Email, SMS, Push & reminder queue (Redis/asynq)
 ├── common/               # Shared Protobuf definitions and utilities
-└── docker-compose.yml    # Local Redis setup
+└── docker-compose.yml    # Local Redis (AOF persistence) & Mailpit SMTP UI
 ```
 
 Each service internally follows **Clean Architecture**:
@@ -48,7 +48,7 @@ Each service internally follows **Clean Architecture**:
 - Digital QR-code ticket generated on payment confirmation
 - Booking history and self-service cancellation
 - Payment via  **Stripe**
-- Push notifications for delays and boarding alerts _(planned — not yet implemented)_
+- Push/Email/SMS notifications for receipts, cancellations, email verification, and configurable departure reminders (`REMINDER_OFFSETS`)
 
 ### Staff / Operator
 
@@ -63,7 +63,7 @@ Each service internally follows **Clean Architecture**:
 ## 🛠️ Tech Stack
 
 | Layer | Technology |
-|---|---|
+| --- | --- |
 | Language | Go (standard `net/http`, Go 1.22+ routing) |
 | Internal Comms | gRPC + Protocol Buffers |
 | Database | PostgreSQL (via `pgx`) |
@@ -90,7 +90,7 @@ Each service internally follows **Clean Architecture**:
 ### 1. Start Infrastructure
 
 ```bash
-docker-compose up -d   # Starts Redis on port 6379
+docker-compose up -d   # Starts Redis (AOF + volume) on 6379 and Mailpit (SMTP 1025 / UI 8025)
 ```
 
 ### 2. Configure Each Service
@@ -145,15 +145,22 @@ Flutter App / React Admin Portal
 ┌───────────────────────────────────────┐
 │  auth-service    │  fleet-service     │
 │  booking-service │  payment-service   │
-│  notification-service _(coming soon)_          │
+│  notification-service (asynq worker)  │
 └───────────────────────────────────────┘
             │
-      PostgreSQL + Redis
+      PostgreSQL + Redis (AOF) + Mailpit
 ```
 
 - **API Gateway** translates all incoming REST calls and routes them to the appropriate gRPC microservice.
-- **Redis** powers distributed seat locking — a selected seat is held for 10 minutes to prevent race conditions and double-bookings.
-- **Notification Service** _(not yet implemented)_ — planned to use an async queue so payment confirmations are never blocked by SMS latency.
+- **Redis** powers both distributed seat locking (10-minute holds) and `notification-service`'s `asynq` task queue (persisted via AOF + named Docker volume).
+- **Notification Service** owns `asynq` behind a single gRPC interface (`:50055`). Upstream services enqueue notifications with a short `2s` timeout so auth/booking/payment calls never fail on notification latency. Verification codes are passed only in-flight and never stored in notification history.
+- **Booking Expiry** is owned by `booking-service` via a 1-minute ticker that expires stale `PENDING` bookings (after 10 minutes) and cancels their Stripe PaymentIntent. Late payment webhooks for already-`EXPIRED`/`CANCELLED` bookings trigger a refund (or flag `NEEDS_REFUND`) and still return HTTP 200.
+
+## Known Limitations (Deferred)
+
+- **Refunds for user-cancelled paid bookings:** Automatic Stripe refunds when a passenger cancels an already-`CONFIRMED` booking are planned for a later phase.
+- **Push device tokens:** `PushSender` is currently an interface + mock logger; device-token storage and FCM integration are deferred.
+- **Transactional outbox:** Best-effort gRPC enqueue with short timeout can drop a notification during an outage; an outbox table is deferred.
 
 ---
 

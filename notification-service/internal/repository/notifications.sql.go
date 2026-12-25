@@ -182,6 +182,55 @@ func (q *Queries) GetNotificationByIdempotencyKey(ctx context.Context, idempoten
 	return i, err
 }
 
+const listFailedNotifications = `-- name: ListFailedNotifications :many
+SELECT id, user_id, booking_id, channel, type, recipient, metadata, status, idempotency_key, external_task_id, scheduled_at, sent_at, retry_count, last_error, created_at, updated_at FROM notifications
+WHERE status = 'FAILED'
+ORDER BY updated_at DESC
+LIMIT $1 OFFSET $2
+`
+
+type ListFailedNotificationsParams struct {
+	Limit  int32
+	Offset int32
+}
+
+func (q *Queries) ListFailedNotifications(ctx context.Context, arg ListFailedNotificationsParams) ([]Notification, error) {
+	rows, err := q.db.Query(ctx, listFailedNotifications, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Notification
+	for rows.Next() {
+		var i Notification
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.BookingID,
+			&i.Channel,
+			&i.Type,
+			&i.Recipient,
+			&i.Metadata,
+			&i.Status,
+			&i.IdempotencyKey,
+			&i.ExternalTaskID,
+			&i.ScheduledAt,
+			&i.SentAt,
+			&i.RetryCount,
+			&i.LastError,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPendingBookingReminders = `-- name: ListPendingBookingReminders :many
 SELECT id, user_id, booking_id, channel, type, recipient, metadata, status, idempotency_key, external_task_id, scheduled_at, sent_at, retry_count, last_error, created_at, updated_at FROM notifications
 WHERE booking_id = $1
@@ -192,6 +241,56 @@ ORDER BY scheduled_at ASC
 
 func (q *Queries) ListPendingBookingReminders(ctx context.Context, bookingID pgtype.UUID) ([]Notification, error) {
 	rows, err := q.db.Query(ctx, listPendingBookingReminders, bookingID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Notification
+	for rows.Next() {
+		var i Notification
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.BookingID,
+			&i.Channel,
+			&i.Type,
+			&i.Recipient,
+			&i.Metadata,
+			&i.Status,
+			&i.IdempotencyKey,
+			&i.ExternalTaskID,
+			&i.ScheduledAt,
+			&i.SentAt,
+			&i.RetryCount,
+			&i.LastError,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUserNotifications = `-- name: ListUserNotifications :many
+SELECT id, user_id, booking_id, channel, type, recipient, metadata, status, idempotency_key, external_task_id, scheduled_at, sent_at, retry_count, last_error, created_at, updated_at FROM notifications
+WHERE user_id = $1
+ORDER BY created_at DESC
+LIMIT $2 OFFSET $3
+`
+
+type ListUserNotificationsParams struct {
+	UserID pgtype.UUID
+	Limit  int32
+	Offset int32
+}
+
+func (q *Queries) ListUserNotifications(ctx context.Context, arg ListUserNotificationsParams) ([]Notification, error) {
+	rows, err := q.db.Query(ctx, listUserNotifications, arg.UserID, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}

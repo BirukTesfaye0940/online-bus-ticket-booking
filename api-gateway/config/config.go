@@ -9,10 +9,11 @@ type Config struct {
 	HTTPPort string `mapstructure:"HTTP_PORT"`
 
 	// Upstream gRPC service addresses
-	AuthServiceAddr    string `mapstructure:"AUTH_SERVICE_ADDR"`
-	FleetServiceAddr   string `mapstructure:"FLEET_SERVICE_ADDR"`
-	BookingServiceAddr string `mapstructure:"BOOKING_SERVICE_ADDR"`
-	PaymentServiceAddr string `mapstructure:"PAYMENT_SERVICE_ADDR"`
+	AuthServiceAddr         string `mapstructure:"AUTH_SERVICE_ADDR"`
+	FleetServiceAddr        string `mapstructure:"FLEET_SERVICE_ADDR"`
+	BookingServiceAddr      string `mapstructure:"BOOKING_SERVICE_ADDR"`
+	PaymentServiceAddr      string `mapstructure:"PAYMENT_SERVICE_ADDR"`
+	NotificationServiceAddr string `mapstructure:"NOTIFICATION_SERVICE_ADDR"`
 
 	// Rate limiting
 	RateLimitRequestsPerSecond float64 `mapstructure:"RATE_LIMIT_RPS"`
@@ -25,6 +26,7 @@ func Load() (*Config, error) {
 	viper.SetDefault("FLEET_SERVICE_ADDR", "localhost:50052")
 	viper.SetDefault("BOOKING_SERVICE_ADDR", "localhost:50053")
 	viper.SetDefault("PAYMENT_SERVICE_ADDR", "localhost:50054")
+	viper.SetDefault("NOTIFICATION_SERVICE_ADDR", "localhost:50055")
 	viper.SetDefault("RATE_LIMIT_RPS", 10)
 	viper.SetDefault("RATE_LIMIT_BURST", 20)
 

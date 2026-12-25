@@ -31,3 +31,41 @@ RETURNING *;
 -- name: DeleteUser :exec
 DELETE FROM users
 WHERE id = $1;
+
+-- name: SetEmailVerified :one
+UPDATE users
+SET email_verified = $2, updated_at = CURRENT_TIMESTAMP
+WHERE id = $1
+RETURNING *;
+
+-- name: CreateVerificationCode :one
+INSERT INTO verification_codes (
+    user_id,
+    code_hash,
+    expires_at
+) VALUES (
+    $1, $2, $3
+) RETURNING *;
+
+-- name: GetLatestActiveVerificationCode :one
+SELECT * FROM verification_codes
+WHERE user_id = $1 AND used_at IS NULL
+ORDER BY created_at DESC
+LIMIT 1;
+
+-- name: IncrementVerificationAttempts :one
+UPDATE verification_codes
+SET attempts = attempts + 1
+WHERE id = $1
+RETURNING *;
+
+-- name: MarkVerificationCodeUsed :one
+UPDATE verification_codes
+SET used_at = CURRENT_TIMESTAMP
+WHERE id = $1
+RETURNING *;
+
+-- name: InvalidateUserVerificationCodes :exec
+UPDATE verification_codes
+SET used_at = CURRENT_TIMESTAMP
+WHERE user_id = $1 AND used_at IS NULL;

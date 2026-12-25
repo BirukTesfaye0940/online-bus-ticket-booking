@@ -8,8 +8,9 @@ import (
 )
 
 var (
-	ErrNotificationNotFound  = errors.New("notification not found")
-	ErrDuplicateNotification = errors.New("duplicate notification")
+	ErrNotificationNotFound     = errors.New("notification not found")
+	ErrDuplicateNotification    = errors.New("duplicate notification")
+	ErrNotificationNotRetryable = errors.New("notification cannot be retried")
 )
 
 type Channel string
@@ -98,4 +99,6 @@ type NotificationRepository interface {
 	SetNotificationTaskID(ctx context.Context, id, taskID string) (*Notification, error)
 	ListPendingBookingReminders(ctx context.Context, bookingID string) ([]*Notification, error)
 	CancelBookingReminders(ctx context.Context, bookingID string) ([]*Notification, error)
+	ListUserNotifications(ctx context.Context, userID string, limit, offset int32) ([]*Notification, error)
+	ListFailedNotifications(ctx context.Context, limit, offset int32) ([]*Notification, error)
 }

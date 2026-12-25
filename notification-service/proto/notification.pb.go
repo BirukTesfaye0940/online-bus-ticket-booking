@@ -387,6 +387,398 @@ func (x *CancelBookingRemindersResponse) GetCancelledCount() int32 {
 	return 0
 }
 
+type NotificationRecord struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	BookingId     string                 `protobuf:"bytes,3,opt,name=booking_id,json=bookingId,proto3" json:"booking_id,omitempty"`
+	Channel       Channel                `protobuf:"varint,4,opt,name=channel,proto3,enum=notification.Channel" json:"channel,omitempty"`
+	Type          NotificationType       `protobuf:"varint,5,opt,name=type,proto3,enum=notification.NotificationType" json:"type,omitempty"`
+	Recipient     string                 `protobuf:"bytes,6,opt,name=recipient,proto3" json:"recipient,omitempty"`
+	Metadata      map[string]string      `protobuf:"bytes,7,rep,name=metadata,proto3" json:"metadata,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"` // Sanitized; never includes verification codes
+	Status        string                 `protobuf:"bytes,8,opt,name=status,proto3" json:"status,omitempty"`
+	ScheduledAt   string                 `protobuf:"bytes,9,opt,name=scheduled_at,json=scheduledAt,proto3" json:"scheduled_at,omitempty"`
+	SentAt        string                 `protobuf:"bytes,10,opt,name=sent_at,json=sentAt,proto3" json:"sent_at,omitempty"`
+	RetryCount    int32                  `protobuf:"varint,11,opt,name=retry_count,json=retryCount,proto3" json:"retry_count,omitempty"`
+	LastError     string                 `protobuf:"bytes,12,opt,name=last_error,json=lastError,proto3" json:"last_error,omitempty"`
+	CreatedAt     string                 `protobuf:"bytes,13,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NotificationRecord) Reset() {
+	*x = NotificationRecord{}
+	mi := &file_notification_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotificationRecord) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotificationRecord) ProtoMessage() {}
+
+func (x *NotificationRecord) ProtoReflect() protoreflect.Message {
+	mi := &file_notification_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotificationRecord.ProtoReflect.Descriptor instead.
+func (*NotificationRecord) Descriptor() ([]byte, []int) {
+	return file_notification_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *NotificationRecord) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *NotificationRecord) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *NotificationRecord) GetBookingId() string {
+	if x != nil {
+		return x.BookingId
+	}
+	return ""
+}
+
+func (x *NotificationRecord) GetChannel() Channel {
+	if x != nil {
+		return x.Channel
+	}
+	return Channel_CHANNEL_UNSPECIFIED
+}
+
+func (x *NotificationRecord) GetType() NotificationType {
+	if x != nil {
+		return x.Type
+	}
+	return NotificationType_NOTIFICATION_TYPE_UNSPECIFIED
+}
+
+func (x *NotificationRecord) GetRecipient() string {
+	if x != nil {
+		return x.Recipient
+	}
+	return ""
+}
+
+func (x *NotificationRecord) GetMetadata() map[string]string {
+	if x != nil {
+		return x.Metadata
+	}
+	return nil
+}
+
+func (x *NotificationRecord) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *NotificationRecord) GetScheduledAt() string {
+	if x != nil {
+		return x.ScheduledAt
+	}
+	return ""
+}
+
+func (x *NotificationRecord) GetSentAt() string {
+	if x != nil {
+		return x.SentAt
+	}
+	return ""
+}
+
+func (x *NotificationRecord) GetRetryCount() int32 {
+	if x != nil {
+		return x.RetryCount
+	}
+	return 0
+}
+
+func (x *NotificationRecord) GetLastError() string {
+	if x != nil {
+		return x.LastError
+	}
+	return ""
+}
+
+func (x *NotificationRecord) GetCreatedAt() string {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return ""
+}
+
+type ListUserNotificationsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Limit         int32                  `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
+	Offset        int32                  `protobuf:"varint,3,opt,name=offset,proto3" json:"offset,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListUserNotificationsRequest) Reset() {
+	*x = ListUserNotificationsRequest{}
+	mi := &file_notification_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListUserNotificationsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListUserNotificationsRequest) ProtoMessage() {}
+
+func (x *ListUserNotificationsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_notification_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListUserNotificationsRequest.ProtoReflect.Descriptor instead.
+func (*ListUserNotificationsRequest) Descriptor() ([]byte, []int) {
+	return file_notification_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ListUserNotificationsRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *ListUserNotificationsRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *ListUserNotificationsRequest) GetOffset() int32 {
+	if x != nil {
+		return x.Offset
+	}
+	return 0
+}
+
+type ListFailedNotificationsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Limit         int32                  `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
+	Offset        int32                  `protobuf:"varint,2,opt,name=offset,proto3" json:"offset,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListFailedNotificationsRequest) Reset() {
+	*x = ListFailedNotificationsRequest{}
+	mi := &file_notification_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListFailedNotificationsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListFailedNotificationsRequest) ProtoMessage() {}
+
+func (x *ListFailedNotificationsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_notification_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListFailedNotificationsRequest.ProtoReflect.Descriptor instead.
+func (*ListFailedNotificationsRequest) Descriptor() ([]byte, []int) {
+	return file_notification_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *ListFailedNotificationsRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *ListFailedNotificationsRequest) GetOffset() int32 {
+	if x != nil {
+		return x.Offset
+	}
+	return 0
+}
+
+type ListNotificationsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Notifications []*NotificationRecord  `protobuf:"bytes,1,rep,name=notifications,proto3" json:"notifications,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListNotificationsResponse) Reset() {
+	*x = ListNotificationsResponse{}
+	mi := &file_notification_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListNotificationsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListNotificationsResponse) ProtoMessage() {}
+
+func (x *ListNotificationsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_notification_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListNotificationsResponse.ProtoReflect.Descriptor instead.
+func (*ListNotificationsResponse) Descriptor() ([]byte, []int) {
+	return file_notification_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ListNotificationsResponse) GetNotifications() []*NotificationRecord {
+	if x != nil {
+		return x.Notifications
+	}
+	return nil
+}
+
+type RetryNotificationRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	NotificationId string                 `protobuf:"bytes,1,opt,name=notification_id,json=notificationId,proto3" json:"notification_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *RetryNotificationRequest) Reset() {
+	*x = RetryNotificationRequest{}
+	mi := &file_notification_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RetryNotificationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RetryNotificationRequest) ProtoMessage() {}
+
+func (x *RetryNotificationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_notification_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RetryNotificationRequest.ProtoReflect.Descriptor instead.
+func (*RetryNotificationRequest) Descriptor() ([]byte, []int) {
+	return file_notification_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *RetryNotificationRequest) GetNotificationId() string {
+	if x != nil {
+		return x.NotificationId
+	}
+	return ""
+}
+
+type RetryNotificationResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Queued        bool                   `protobuf:"varint,1,opt,name=queued,proto3" json:"queued,omitempty"`
+	Notification  *NotificationRecord    `protobuf:"bytes,2,opt,name=notification,proto3" json:"notification,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RetryNotificationResponse) Reset() {
+	*x = RetryNotificationResponse{}
+	mi := &file_notification_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RetryNotificationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RetryNotificationResponse) ProtoMessage() {}
+
+func (x *RetryNotificationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_notification_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RetryNotificationResponse.ProtoReflect.Descriptor instead.
+func (*RetryNotificationResponse) Descriptor() ([]byte, []int) {
+	return file_notification_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *RetryNotificationResponse) GetQueued() bool {
+	if x != nil {
+		return x.Queued
+	}
+	return false
+}
+
+func (x *RetryNotificationResponse) GetNotification() *NotificationRecord {
+	if x != nil {
+		return x.Notification
+	}
+	return nil
+}
+
 var File_notification_proto protoreflect.FileDescriptor
 
 const file_notification_proto_rawDesc = "" +
@@ -414,7 +806,43 @@ const file_notification_proto_rawDesc = "" +
 	"\n" +
 	"booking_id\x18\x01 \x01(\tR\tbookingId\"I\n" +
 	"\x1eCancelBookingRemindersResponse\x12'\n" +
-	"\x0fcancelled_count\x18\x01 \x01(\x05R\x0ecancelledCount*X\n" +
+	"\x0fcancelled_count\x18\x01 \x01(\x05R\x0ecancelledCount\"\x9b\x04\n" +
+	"\x12NotificationRecord\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x1d\n" +
+	"\n" +
+	"booking_id\x18\x03 \x01(\tR\tbookingId\x12/\n" +
+	"\achannel\x18\x04 \x01(\x0e2\x15.notification.ChannelR\achannel\x122\n" +
+	"\x04type\x18\x05 \x01(\x0e2\x1e.notification.NotificationTypeR\x04type\x12\x1c\n" +
+	"\trecipient\x18\x06 \x01(\tR\trecipient\x12J\n" +
+	"\bmetadata\x18\a \x03(\v2..notification.NotificationRecord.MetadataEntryR\bmetadata\x12\x16\n" +
+	"\x06status\x18\b \x01(\tR\x06status\x12!\n" +
+	"\fscheduled_at\x18\t \x01(\tR\vscheduledAt\x12\x17\n" +
+	"\asent_at\x18\n" +
+	" \x01(\tR\x06sentAt\x12\x1f\n" +
+	"\vretry_count\x18\v \x01(\x05R\n" +
+	"retryCount\x12\x1d\n" +
+	"\n" +
+	"last_error\x18\f \x01(\tR\tlastError\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\r \x01(\tR\tcreatedAt\x1a;\n" +
+	"\rMetadataEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"e\n" +
+	"\x1cListUserNotificationsRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x14\n" +
+	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x16\n" +
+	"\x06offset\x18\x03 \x01(\x05R\x06offset\"N\n" +
+	"\x1eListFailedNotificationsRequest\x12\x14\n" +
+	"\x05limit\x18\x01 \x01(\x05R\x05limit\x12\x16\n" +
+	"\x06offset\x18\x02 \x01(\x05R\x06offset\"c\n" +
+	"\x19ListNotificationsResponse\x12F\n" +
+	"\rnotifications\x18\x01 \x03(\v2 .notification.NotificationRecordR\rnotifications\"C\n" +
+	"\x18RetryNotificationRequest\x12'\n" +
+	"\x0fnotification_id\x18\x01 \x01(\tR\x0enotificationId\"y\n" +
+	"\x19RetryNotificationResponse\x12\x16\n" +
+	"\x06queued\x18\x01 \x01(\bR\x06queued\x12D\n" +
+	"\fnotification\x18\x02 \x01(\v2 .notification.NotificationRecordR\fnotification*X\n" +
 	"\aChannel\x12\x17\n" +
 	"\x13CHANNEL_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rCHANNEL_EMAIL\x10\x01\x12\x0f\n" +
@@ -426,10 +854,13 @@ const file_notification_proto_rawDesc = "" +
 	"\x19NOTIFICATION_TYPE_WELCOME\x10\x02\x12'\n" +
 	"#NOTIFICATION_TYPE_BOOKING_CONFIRMED\x10\x03\x12'\n" +
 	"#NOTIFICATION_TYPE_BOOKING_CANCELLED\x10\x04\x12(\n" +
-	"$NOTIFICATION_TYPE_DEPARTURE_REMINDER\x10\x052\xf6\x01\n" +
+	"$NOTIFICATION_TYPE_DEPARTURE_REMINDER\x10\x052\xbc\x04\n" +
 	"\x13NotificationService\x12j\n" +
 	"\x13EnqueueNotification\x12(.notification.EnqueueNotificationRequest\x1a).notification.EnqueueNotificationResponse\x12s\n" +
-	"\x16CancelBookingReminders\x12+.notification.CancelBookingRemindersRequest\x1a,.notification.CancelBookingRemindersResponseB8Z6github.com/biruk/bus-ticket/notification-service/protob\x06proto3"
+	"\x16CancelBookingReminders\x12+.notification.CancelBookingRemindersRequest\x1a,.notification.CancelBookingRemindersResponse\x12l\n" +
+	"\x15ListUserNotifications\x12*.notification.ListUserNotificationsRequest\x1a'.notification.ListNotificationsResponse\x12p\n" +
+	"\x17ListFailedNotifications\x12,.notification.ListFailedNotificationsRequest\x1a'.notification.ListNotificationsResponse\x12d\n" +
+	"\x11RetryNotification\x12&.notification.RetryNotificationRequest\x1a'.notification.RetryNotificationResponseB8Z6github.com/biruk/bus-ticket/notification-service/protob\x06proto3"
 
 var (
 	file_notification_proto_rawDescOnce sync.Once
@@ -444,7 +875,7 @@ func file_notification_proto_rawDescGZIP() []byte {
 }
 
 var file_notification_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_notification_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_notification_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_notification_proto_goTypes = []any{
 	(Channel)(0),                           // 0: notification.Channel
 	(NotificationType)(0),                  // 1: notification.NotificationType
@@ -452,21 +883,39 @@ var file_notification_proto_goTypes = []any{
 	(*EnqueueNotificationResponse)(nil),    // 3: notification.EnqueueNotificationResponse
 	(*CancelBookingRemindersRequest)(nil),  // 4: notification.CancelBookingRemindersRequest
 	(*CancelBookingRemindersResponse)(nil), // 5: notification.CancelBookingRemindersResponse
-	nil,                                    // 6: notification.EnqueueNotificationRequest.MetadataEntry
+	(*NotificationRecord)(nil),             // 6: notification.NotificationRecord
+	(*ListUserNotificationsRequest)(nil),   // 7: notification.ListUserNotificationsRequest
+	(*ListFailedNotificationsRequest)(nil), // 8: notification.ListFailedNotificationsRequest
+	(*ListNotificationsResponse)(nil),      // 9: notification.ListNotificationsResponse
+	(*RetryNotificationRequest)(nil),       // 10: notification.RetryNotificationRequest
+	(*RetryNotificationResponse)(nil),      // 11: notification.RetryNotificationResponse
+	nil,                                    // 12: notification.EnqueueNotificationRequest.MetadataEntry
+	nil,                                    // 13: notification.NotificationRecord.MetadataEntry
 }
 var file_notification_proto_depIdxs = []int32{
-	0, // 0: notification.EnqueueNotificationRequest.channel:type_name -> notification.Channel
-	1, // 1: notification.EnqueueNotificationRequest.type:type_name -> notification.NotificationType
-	6, // 2: notification.EnqueueNotificationRequest.metadata:type_name -> notification.EnqueueNotificationRequest.MetadataEntry
-	2, // 3: notification.NotificationService.EnqueueNotification:input_type -> notification.EnqueueNotificationRequest
-	4, // 4: notification.NotificationService.CancelBookingReminders:input_type -> notification.CancelBookingRemindersRequest
-	3, // 5: notification.NotificationService.EnqueueNotification:output_type -> notification.EnqueueNotificationResponse
-	5, // 6: notification.NotificationService.CancelBookingReminders:output_type -> notification.CancelBookingRemindersResponse
-	5, // [5:7] is the sub-list for method output_type
-	3, // [3:5] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	0,  // 0: notification.EnqueueNotificationRequest.channel:type_name -> notification.Channel
+	1,  // 1: notification.EnqueueNotificationRequest.type:type_name -> notification.NotificationType
+	12, // 2: notification.EnqueueNotificationRequest.metadata:type_name -> notification.EnqueueNotificationRequest.MetadataEntry
+	0,  // 3: notification.NotificationRecord.channel:type_name -> notification.Channel
+	1,  // 4: notification.NotificationRecord.type:type_name -> notification.NotificationType
+	13, // 5: notification.NotificationRecord.metadata:type_name -> notification.NotificationRecord.MetadataEntry
+	6,  // 6: notification.ListNotificationsResponse.notifications:type_name -> notification.NotificationRecord
+	6,  // 7: notification.RetryNotificationResponse.notification:type_name -> notification.NotificationRecord
+	2,  // 8: notification.NotificationService.EnqueueNotification:input_type -> notification.EnqueueNotificationRequest
+	4,  // 9: notification.NotificationService.CancelBookingReminders:input_type -> notification.CancelBookingRemindersRequest
+	7,  // 10: notification.NotificationService.ListUserNotifications:input_type -> notification.ListUserNotificationsRequest
+	8,  // 11: notification.NotificationService.ListFailedNotifications:input_type -> notification.ListFailedNotificationsRequest
+	10, // 12: notification.NotificationService.RetryNotification:input_type -> notification.RetryNotificationRequest
+	3,  // 13: notification.NotificationService.EnqueueNotification:output_type -> notification.EnqueueNotificationResponse
+	5,  // 14: notification.NotificationService.CancelBookingReminders:output_type -> notification.CancelBookingRemindersResponse
+	9,  // 15: notification.NotificationService.ListUserNotifications:output_type -> notification.ListNotificationsResponse
+	9,  // 16: notification.NotificationService.ListFailedNotifications:output_type -> notification.ListNotificationsResponse
+	11, // 17: notification.NotificationService.RetryNotification:output_type -> notification.RetryNotificationResponse
+	13, // [13:18] is the sub-list for method output_type
+	8,  // [8:13] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_notification_proto_init() }
@@ -480,7 +929,7 @@ func file_notification_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_notification_proto_rawDesc), len(file_notification_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   5,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

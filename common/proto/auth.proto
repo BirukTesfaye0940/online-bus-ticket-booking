@@ -9,6 +9,8 @@ service AuthService {
   rpc Login(LoginRequest) returns (LoginResponse);
   rpc ValidateToken(ValidateTokenRequest) returns (ValidateTokenResponse);
   rpc GetUser(GetUserRequest) returns (GetUserResponse);
+  rpc VerifyEmail(VerifyEmailRequest) returns (VerifyEmailResponse);
+  rpc ResendVerification(ResendVerificationRequest) returns (ResendVerificationResponse);
 }
 
 enum Role {
@@ -28,6 +30,7 @@ message User {
   string company_id = 6;
   string created_at = 7;
   string updated_at = 8;
+  bool email_verified = 9;
 }
 
 message RegisterRequest {
@@ -70,4 +73,23 @@ message GetUserRequest {
 
 message GetUserResponse {
   User user = 1;
+}
+
+message VerifyEmailRequest {
+  string email = 1;
+  string code = 2;
+}
+
+message VerifyEmailResponse {
+  bool verified = 1;
+  User user = 2;
+}
+
+message ResendVerificationRequest {
+  string email = 1;
+}
+
+message ResendVerificationResponse {
+  bool sent = 1;
+  string message = 2;
 }

@@ -59,8 +59,15 @@ func main() {
 	defer paymentConn.Close()
 	logger.Info("connected cleanly safely safely perfectly smoothly to payment-service", zap.String("addr", cfg.PaymentServiceAddr))
 
+	notificationClient, notificationConn, err := client.NewNotificationClient(cfg.NotificationServiceAddr)
+	if err != nil {
+		logger.Fatal("failed to connect to notification-service", zap.Error(err))
+	}
+	defer notificationConn.Close()
+	logger.Info("connected to notification-service", zap.String("addr", cfg.NotificationServiceAddr))
+
 	// 4. Build the router with the full middleware pipeline
-	r := router.New(authClient, fleetClient, bookingClient, paymentClient, logger, cfg.RateLimitRequestsPerSecond, cfg.RateLimitBurst)
+	r := router.New(authClient, fleetClient, bookingClient, paymentClient, notificationClient, logger, cfg.RateLimitRequestsPerSecond, cfg.RateLimitBurst)
 
 	// 5. Configure the HTTP server
 	srv := &http.Server{

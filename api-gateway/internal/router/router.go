@@ -6,6 +6,7 @@ import (
 	pb "github.com/biruk/bus-ticket/api-gateway/internal/proto"
 	bookingpb "github.com/biruk/bus-ticket/api-gateway/internal/proto/booking"
 	fleetpb "github.com/biruk/bus-ticket/api-gateway/internal/proto/fleet"
+	notifpb "github.com/biruk/bus-ticket/api-gateway/internal/proto/notification"
 	paymentpb "github.com/biruk/bus-ticket/api-gateway/internal/proto/payment"
 	"github.com/go-chi/chi/v5"
 	chiMiddleware "github.com/go-chi/chi/v5/middleware"
@@ -14,7 +15,7 @@ import (
 )
 
 // New constructs the chi router with the full middleware pipeline and all routes.
-func New(authClient pb.AuthServiceClient, fleetClient fleetpb.FleetServiceClient, bookingClient bookingpb.BookingServiceClient, paymentClient paymentpb.PaymentServiceClient, logger *zap.Logger, rps float64, burst int) *chi.Mux {
+func New(authClient pb.AuthServiceClient, fleetClient fleetpb.FleetServiceClient, bookingClient bookingpb.BookingServiceClient, paymentClient paymentpb.PaymentServiceClient, notificationClient notifpb.NotificationServiceClient, logger *zap.Logger, rps float64, burst int) *chi.Mux {
 	r := chi.NewRouter()
 
 	// --- Global middleware (applied to every request) ---
@@ -32,6 +33,7 @@ func New(authClient pb.AuthServiceClient, fleetClient fleetpb.FleetServiceClient
 	authHandler := handler.NewAuthHandler(authClient)
 	fleetHandler := handler.NewFleetHandler(fleetClient)
 	bookingHandler := handler.NewBookingHandler(bookingClient)
+	notificationHandler := handler.NewNotificationHandler(notificationClient)
 
 	// --- Routes ---
 	r.Route("/api/v1", func(r chi.Router) {
@@ -46,6 +48,8 @@ func New(authClient pb.AuthServiceClient, fleetClient fleetpb.FleetServiceClient
 			// Public
 			r.Post("/register", authHandler.Register)
 			r.Post("/login", authHandler.Login)
+			r.Post("/verify-email", authHandler.VerifyEmail)
+			r.Post("/resend-verification", authHandler.ResendVerification)
 
 			// Protected (requires valid JWT)
 			r.Group(func(r chi.Router) {
@@ -100,6 +104,20 @@ func New(authClient pb.AuthServiceClient, fleetClient fleetpb.FleetServiceClient
 				r.Get("/manifest/{schedule_id}", bookingHandler.GetManifest)
 				r.Get("/metrics", bookingHandler.GetMetrics)
 			})
+		})
+
+		// Notification history routes
+		r.Route("/notifications", func(r chi.Router) {
+			r.Use(middleware.Auth(authClient))
+			r.Get("/", notificationHandler.ListMyNotifications)
+		})
+
+		// Admin notification ops
+		r.Route("/admin/notifications", func(r chi.Router) {
+			r.Use(middleware.Auth(authClient))
+			r.Use(middleware.RequireRole("ROLE_SUPER_ADMIN", "ROLE_BUS_WORKER_ADMIN"))
+			r.Get("/failed", notificationHandler.ListFailedNotifications)
+			r.Post("/{id}/retry", notificationHandler.RetryNotification)
 		})
 	})
 

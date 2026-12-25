@@ -9,13 +9,24 @@ import (
 )
 
 type User struct {
-	ID           pgtype.UUID
-	Email        string
-	PasswordHash string
-	FullName     string
-	PhoneNumber  string
-	Role         string
-	CreatedAt    pgtype.Timestamptz
-	UpdatedAt    pgtype.Timestamptz
-	CompanyID    pgtype.UUID
+	ID            pgtype.UUID
+	Email         string
+	PasswordHash  string
+	FullName      string
+	PhoneNumber   string
+	Role          string
+	CreatedAt     pgtype.Timestamptz
+	UpdatedAt     pgtype.Timestamptz
+	CompanyID     pgtype.UUID
+	EmailVerified bool
+}
+
+type VerificationCode struct {
+	ID        pgtype.UUID
+	UserID    pgtype.UUID
+	CodeHash  string
+	ExpiresAt pgtype.Timestamptz
+	Attempts  int32
+	UsedAt    pgtype.Timestamptz
+	CreatedAt pgtype.Timestamptz
 }

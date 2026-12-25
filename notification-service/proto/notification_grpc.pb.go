@@ -19,8 +19,11 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	NotificationService_EnqueueNotification_FullMethodName    = "/notification.NotificationService/EnqueueNotification"
-	NotificationService_CancelBookingReminders_FullMethodName = "/notification.NotificationService/CancelBookingReminders"
+	NotificationService_EnqueueNotification_FullMethodName     = "/notification.NotificationService/EnqueueNotification"
+	NotificationService_CancelBookingReminders_FullMethodName  = "/notification.NotificationService/CancelBookingReminders"
+	NotificationService_ListUserNotifications_FullMethodName   = "/notification.NotificationService/ListUserNotifications"
+	NotificationService_ListFailedNotifications_FullMethodName = "/notification.NotificationService/ListFailedNotifications"
+	NotificationService_RetryNotification_FullMethodName       = "/notification.NotificationService/RetryNotification"
 )
 
 // NotificationServiceClient is the client API for NotificationService service.
@@ -29,6 +32,9 @@ const (
 type NotificationServiceClient interface {
 	EnqueueNotification(ctx context.Context, in *EnqueueNotificationRequest, opts ...grpc.CallOption) (*EnqueueNotificationResponse, error)
 	CancelBookingReminders(ctx context.Context, in *CancelBookingRemindersRequest, opts ...grpc.CallOption) (*CancelBookingRemindersResponse, error)
+	ListUserNotifications(ctx context.Context, in *ListUserNotificationsRequest, opts ...grpc.CallOption) (*ListNotificationsResponse, error)
+	ListFailedNotifications(ctx context.Context, in *ListFailedNotificationsRequest, opts ...grpc.CallOption) (*ListNotificationsResponse, error)
+	RetryNotification(ctx context.Context, in *RetryNotificationRequest, opts ...grpc.CallOption) (*RetryNotificationResponse, error)
 }
 
 type notificationServiceClient struct {
@@ -59,12 +65,45 @@ func (c *notificationServiceClient) CancelBookingReminders(ctx context.Context, 
 	return out, nil
 }
 
+func (c *notificationServiceClient) ListUserNotifications(ctx context.Context, in *ListUserNotificationsRequest, opts ...grpc.CallOption) (*ListNotificationsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListNotificationsResponse)
+	err := c.cc.Invoke(ctx, NotificationService_ListUserNotifications_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notificationServiceClient) ListFailedNotifications(ctx context.Context, in *ListFailedNotificationsRequest, opts ...grpc.CallOption) (*ListNotificationsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListNotificationsResponse)
+	err := c.cc.Invoke(ctx, NotificationService_ListFailedNotifications_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notificationServiceClient) RetryNotification(ctx context.Context, in *RetryNotificationRequest, opts ...grpc.CallOption) (*RetryNotificationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RetryNotificationResponse)
+	err := c.cc.Invoke(ctx, NotificationService_RetryNotification_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // NotificationServiceServer is the server API for NotificationService service.
 // All implementations must embed UnimplementedNotificationServiceServer
 // for forward compatibility.
 type NotificationServiceServer interface {
 	EnqueueNotification(context.Context, *EnqueueNotificationRequest) (*EnqueueNotificationResponse, error)
 	CancelBookingReminders(context.Context, *CancelBookingRemindersRequest) (*CancelBookingRemindersResponse, error)
+	ListUserNotifications(context.Context, *ListUserNotificationsRequest) (*ListNotificationsResponse, error)
+	ListFailedNotifications(context.Context, *ListFailedNotificationsRequest) (*ListNotificationsResponse, error)
+	RetryNotification(context.Context, *RetryNotificationRequest) (*RetryNotificationResponse, error)
 	mustEmbedUnimplementedNotificationServiceServer()
 }
 
@@ -80,6 +119,15 @@ func (UnimplementedNotificationServiceServer) EnqueueNotification(context.Contex
 }
 func (UnimplementedNotificationServiceServer) CancelBookingReminders(context.Context, *CancelBookingRemindersRequest) (*CancelBookingRemindersResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CancelBookingReminders not implemented")
+}
+func (UnimplementedNotificationServiceServer) ListUserNotifications(context.Context, *ListUserNotificationsRequest) (*ListNotificationsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListUserNotifications not implemented")
+}
+func (UnimplementedNotificationServiceServer) ListFailedNotifications(context.Context, *ListFailedNotificationsRequest) (*ListNotificationsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListFailedNotifications not implemented")
+}
+func (UnimplementedNotificationServiceServer) RetryNotification(context.Context, *RetryNotificationRequest) (*RetryNotificationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RetryNotification not implemented")
 }
 func (UnimplementedNotificationServiceServer) mustEmbedUnimplementedNotificationServiceServer() {}
 func (UnimplementedNotificationServiceServer) testEmbeddedByValue()                             {}
@@ -138,6 +186,60 @@ func _NotificationService_CancelBookingReminders_Handler(srv interface{}, ctx co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _NotificationService_ListUserNotifications_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListUserNotificationsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotificationServiceServer).ListUserNotifications(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NotificationService_ListUserNotifications_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotificationServiceServer).ListUserNotifications(ctx, req.(*ListUserNotificationsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _NotificationService_ListFailedNotifications_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListFailedNotificationsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotificationServiceServer).ListFailedNotifications(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NotificationService_ListFailedNotifications_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotificationServiceServer).ListFailedNotifications(ctx, req.(*ListFailedNotificationsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _NotificationService_RetryNotification_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RetryNotificationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotificationServiceServer).RetryNotification(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NotificationService_RetryNotification_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotificationServiceServer).RetryNotification(ctx, req.(*RetryNotificationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // NotificationService_ServiceDesc is the grpc.ServiceDesc for NotificationService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -152,6 +254,18 @@ var NotificationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CancelBookingReminders",
 			Handler:    _NotificationService_CancelBookingReminders_Handler,
+		},
+		{
+			MethodName: "ListUserNotifications",
+			Handler:    _NotificationService_ListUserNotifications_Handler,
+		},
+		{
+			MethodName: "ListFailedNotifications",
+			Handler:    _NotificationService_ListFailedNotifications_Handler,
+		},
+		{
+			MethodName: "RetryNotification",
+			Handler:    _NotificationService_RetryNotification_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

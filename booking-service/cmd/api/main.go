@@ -11,11 +11,13 @@ import (
 	"time"
 
 	"github.com/biruk/bus-ticket/booking-service/config"
+	authpb "github.com/biruk/bus-ticket/booking-service/internal/proto/auth"
+	fleetpb "github.com/biruk/bus-ticket/booking-service/internal/proto/fleet"
+	notifpb "github.com/biruk/bus-ticket/booking-service/internal/proto/notification"
 	"github.com/biruk/bus-ticket/booking-service/internal/repository"
 	"github.com/biruk/bus-ticket/booking-service/internal/service"
 	grpc_transport "github.com/biruk/bus-ticket/booking-service/internal/transport/grpc"
 	pb "github.com/biruk/bus-ticket/booking-service/proto"
-	fleetpb "github.com/biruk/bus-ticket/booking-service/internal/proto/fleet"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
@@ -79,8 +81,33 @@ func main() {
 	defer fleetConn.Close()
 	fleetClient := fleetpb.NewFleetServiceClient(fleetConn)
 
+	authConn, err := grpc.NewClient(
+		cfg.AuthServiceAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
+	if err != nil {
+		logger.Fatal("failed auth client bind", zap.Error(err))
+	}
+	defer authConn.Close()
+	authClient := authpb.NewAuthServiceClient(authConn)
+
+	notifConn, err := grpc.NewClient(
+		cfg.NotificationServiceAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
+	if err != nil {
+		logger.Fatal("failed notification client bind", zap.Error(err))
+	}
+	defer notifConn.Close()
+	notifClient := notifpb.NewNotificationServiceClient(notifConn)
+
 	// 5. Mount Core Booking Service & Start Expiry Worker (1-minute ticker)
-	bookingSvc := service.NewBookingService(bookingRepo, redisLockLayer, paymentClient, fleetClient)
+	bookingSvc := service.WithNotifications(
+		service.NewBookingService(bookingRepo, redisLockLayer, paymentClient, fleetClient),
+		authClient,
+		notifClient,
+		logger,
+	)
 	workerCtx, cancelWorker := context.WithCancel(context.Background())
 	go service.StartExpiryWorker(workerCtx, bookingSvc, time.Minute, 10*time.Minute, logger)
 

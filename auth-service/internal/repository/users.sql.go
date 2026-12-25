@@ -21,7 +21,7 @@ INSERT INTO users (
     company_id
 ) VALUES (
     $1, $2, $3, $4, $5, $6
-) RETURNING id, email, password_hash, full_name, phone_number, role, created_at, updated_at, company_id
+) RETURNING id, email, password_hash, full_name, phone_number, role, created_at, updated_at, company_id, email_verified
 `
 
 type CreateUserParams struct {
@@ -53,6 +53,38 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.CompanyID,
+		&i.EmailVerified,
+	)
+	return i, err
+}
+
+const createVerificationCode = `-- name: CreateVerificationCode :one
+INSERT INTO verification_codes (
+    user_id,
+    code_hash,
+    expires_at
+) VALUES (
+    $1, $2, $3
+) RETURNING id, user_id, code_hash, expires_at, attempts, used_at, created_at
+`
+
+type CreateVerificationCodeParams struct {
+	UserID    pgtype.UUID
+	CodeHash  string
+	ExpiresAt pgtype.Timestamptz
+}
+
+func (q *Queries) CreateVerificationCode(ctx context.Context, arg CreateVerificationCodeParams) (VerificationCode, error) {
+	row := q.db.QueryRow(ctx, createVerificationCode, arg.UserID, arg.CodeHash, arg.ExpiresAt)
+	var i VerificationCode
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.CodeHash,
+		&i.ExpiresAt,
+		&i.Attempts,
+		&i.UsedAt,
+		&i.CreatedAt,
 	)
 	return i, err
 }
@@ -67,8 +99,30 @@ func (q *Queries) DeleteUser(ctx context.Context, id pgtype.UUID) error {
 	return err
 }
 
+const getLatestActiveVerificationCode = `-- name: GetLatestActiveVerificationCode :one
+SELECT id, user_id, code_hash, expires_at, attempts, used_at, created_at FROM verification_codes
+WHERE user_id = $1 AND used_at IS NULL
+ORDER BY created_at DESC
+LIMIT 1
+`
+
+func (q *Queries) GetLatestActiveVerificationCode(ctx context.Context, userID pgtype.UUID) (VerificationCode, error) {
+	row := q.db.QueryRow(ctx, getLatestActiveVerificationCode, userID)
+	var i VerificationCode
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.CodeHash,
+		&i.ExpiresAt,
+		&i.Attempts,
+		&i.UsedAt,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, password_hash, full_name, phone_number, role, created_at, updated_at, company_id FROM users
+SELECT id, email, password_hash, full_name, phone_number, role, created_at, updated_at, company_id, email_verified FROM users
 WHERE email = $1 LIMIT 1
 `
 
@@ -85,12 +139,13 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.CompanyID,
+		&i.EmailVerified,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, password_hash, full_name, phone_number, role, created_at, updated_at, company_id FROM users
+SELECT id, email, password_hash, full_name, phone_number, role, created_at, updated_at, company_id, email_verified FROM users
 WHERE id = $1 LIMIT 1
 `
 
@@ -107,6 +162,92 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.CompanyID,
+		&i.EmailVerified,
+	)
+	return i, err
+}
+
+const incrementVerificationAttempts = `-- name: IncrementVerificationAttempts :one
+UPDATE verification_codes
+SET attempts = attempts + 1
+WHERE id = $1
+RETURNING id, user_id, code_hash, expires_at, attempts, used_at, created_at
+`
+
+func (q *Queries) IncrementVerificationAttempts(ctx context.Context, id pgtype.UUID) (VerificationCode, error) {
+	row := q.db.QueryRow(ctx, incrementVerificationAttempts, id)
+	var i VerificationCode
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.CodeHash,
+		&i.ExpiresAt,
+		&i.Attempts,
+		&i.UsedAt,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const invalidateUserVerificationCodes = `-- name: InvalidateUserVerificationCodes :exec
+UPDATE verification_codes
+SET used_at = CURRENT_TIMESTAMP
+WHERE user_id = $1 AND used_at IS NULL
+`
+
+func (q *Queries) InvalidateUserVerificationCodes(ctx context.Context, userID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, invalidateUserVerificationCodes, userID)
+	return err
+}
+
+const markVerificationCodeUsed = `-- name: MarkVerificationCodeUsed :one
+UPDATE verification_codes
+SET used_at = CURRENT_TIMESTAMP
+WHERE id = $1
+RETURNING id, user_id, code_hash, expires_at, attempts, used_at, created_at
+`
+
+func (q *Queries) MarkVerificationCodeUsed(ctx context.Context, id pgtype.UUID) (VerificationCode, error) {
+	row := q.db.QueryRow(ctx, markVerificationCodeUsed, id)
+	var i VerificationCode
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.CodeHash,
+		&i.ExpiresAt,
+		&i.Attempts,
+		&i.UsedAt,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const setEmailVerified = `-- name: SetEmailVerified :one
+UPDATE users
+SET email_verified = $2, updated_at = CURRENT_TIMESTAMP
+WHERE id = $1
+RETURNING id, email, password_hash, full_name, phone_number, role, created_at, updated_at, company_id, email_verified
+`
+
+type SetEmailVerifiedParams struct {
+	ID            pgtype.UUID
+	EmailVerified bool
+}
+
+func (q *Queries) SetEmailVerified(ctx context.Context, arg SetEmailVerifiedParams) (User, error) {
+	row := q.db.QueryRow(ctx, setEmailVerified, arg.ID, arg.EmailVerified)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.FullName,
+		&i.PhoneNumber,
+		&i.Role,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.CompanyID,
+		&i.EmailVerified,
 	)
 	return i, err
 }
@@ -119,7 +260,7 @@ SET
     role = COALESCE($4, role),
     updated_at = CURRENT_TIMESTAMP
 WHERE id = $1
-RETURNING id, email, password_hash, full_name, phone_number, role, created_at, updated_at, company_id
+RETURNING id, email, password_hash, full_name, phone_number, role, created_at, updated_at, company_id, email_verified
 `
 
 type UpdateUserParams struct {
@@ -147,6 +288,7 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.CompanyID,
+		&i.EmailVerified,
 	)
 	return i, err
 }

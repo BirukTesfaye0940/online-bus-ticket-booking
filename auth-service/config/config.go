@@ -7,16 +7,22 @@ import (
 )
 
 type Config struct {
-	DBURL          string        `mapstructure:"DB_URL"`
-	GRPCPort       string        `mapstructure:"GRPC_PORT"`
-	JWTSecret      string        `mapstructure:"JWT_SECRET"`
-	TokenDuration  time.Duration `mapstructure:"TOKEN_DURATION"`
+	DBURL                    string        `mapstructure:"DB_URL"`
+	GRPCPort                 string        `mapstructure:"GRPC_PORT"`
+	JWTSecret                string        `mapstructure:"JWT_SECRET"`
+	TokenDuration            time.Duration `mapstructure:"TOKEN_DURATION"`
+	EmailVerificationEnabled bool          `mapstructure:"EMAIL_VERIFICATION_ENABLED"`
+	VerificationCodeTTL      time.Duration `mapstructure:"VERIFICATION_CODE_TTL"`
+	NotificationServiceAddr  string        `mapstructure:"NOTIFICATION_SERVICE_ADDR"`
 }
 
 func LoadConfig() (*Config, error) {
 	viper.SetDefault("GRPC_PORT", "50051")
 	viper.SetDefault("TOKEN_DURATION", 24*time.Hour)
 	viper.SetDefault("JWT_SECRET", "super-secret-key")
+	viper.SetDefault("EMAIL_VERIFICATION_ENABLED", true)
+	viper.SetDefault("VERIFICATION_CODE_TTL", 15*time.Minute)
+	viper.SetDefault("NOTIFICATION_SERVICE_ADDR", "localhost:50055")
 
 	// Load .env file if present (ignored in prod where real env vars are set)
 	viper.SetConfigFile(".env")

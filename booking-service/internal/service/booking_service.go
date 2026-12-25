@@ -7,9 +7,12 @@ import (
 	"time"
 
 	"github.com/biruk/bus-ticket/booking-service/internal/domain"
+	authpb "github.com/biruk/bus-ticket/booking-service/internal/proto/auth"
+	fleetpb "github.com/biruk/bus-ticket/booking-service/internal/proto/fleet"
+	notifpb "github.com/biruk/bus-ticket/booking-service/internal/proto/notification"
 	"github.com/biruk/bus-ticket/booking-service/internal/repository"
 	pb "github.com/biruk/bus-ticket/booking-service/proto"
-	fleetpb "github.com/biruk/bus-ticket/booking-service/internal/proto/fleet"
+	"go.uber.org/zap"
 )
 
 type bookingService struct {
@@ -17,6 +20,9 @@ type bookingService struct {
 	redisLock     repository.RedisLock
 	paymentClient pb.PaymentServiceClient
 	fleetClient   fleetpb.FleetServiceClient
+	authClient    authpb.AuthServiceClient
+	notifClient   notifpb.NotificationServiceClient
+	logger        *zap.Logger
 }
 
 func NewBookingService(repo domain.BookingRepository, rLock repository.RedisLock, pc pb.PaymentServiceClient, fc fleetpb.FleetServiceClient) domain.BookingService {
@@ -25,7 +31,20 @@ func NewBookingService(repo domain.BookingRepository, rLock repository.RedisLock
 		redisLock:     rLock,
 		paymentClient: pc,
 		fleetClient:   fc,
+		logger:        zap.NewNop(),
 	}
+}
+
+// WithNotifications attaches optional auth and notification gRPC clients for best-effort event delivery.
+func WithNotifications(svc domain.BookingService, authClient authpb.AuthServiceClient, notifClient notifpb.NotificationServiceClient, logger *zap.Logger) domain.BookingService {
+	if bs, ok := svc.(*bookingService); ok {
+		bs.authClient = authClient
+		bs.notifClient = notifClient
+		if logger != nil {
+			bs.logger = logger
+		}
+	}
+	return svc
 }
 
 func (s *bookingService) InitiateBooking(ctx context.Context, userID, scheduleID, companyID, seatNumber string, price float64) (*domain.Booking, string, error) {
@@ -82,6 +101,8 @@ func (s *bookingService) GetBooking(ctx context.Context, bookingID string) (*dom
 func (s *bookingService) ConfirmBooking(ctx context.Context, bookingID, userID string) (*domain.Booking, error) {
 	b, err := s.repo.ConfirmBooking(ctx, bookingID)
 	if err == nil {
+		// Emit receipt & departure reminders only on PENDING -> CONFIRMED transition.
+		s.notifyBookingConfirmed(ctx, b)
 		return b, nil
 	}
 	if !errors.Is(err, domain.ErrBookingTransitionFailed) {
@@ -150,6 +171,7 @@ func (s *bookingService) ProxyBooking(ctx context.Context, scheduleID, companyID
 		return nil, err
 	}
 
+	s.notifyProxyBookingConfirmed(ctx, booking, sched.DepartureTime)
 	return booking, nil
 }
 
@@ -178,6 +200,7 @@ func (s *bookingService) CancelBooking(ctx context.Context, bookingID, userID, r
 	lockKey := fmt.Sprintf("seat_lock:%s:%s", existing.ScheduleID, existing.SeatNumber)
 	_ = s.redisLock.ReleaseLock(ctx, lockKey)
 
+	s.notifyBookingCancelled(ctx, cancelled)
 	return cancelled, nil
 }
 
