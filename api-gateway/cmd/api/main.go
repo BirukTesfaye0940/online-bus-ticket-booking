@@ -67,7 +67,7 @@ func main() {
 	logger.Info("connected to notification-service", zap.String("addr", cfg.NotificationServiceAddr))
 
 	// 4. Build the router with the full middleware pipeline
-	r := router.New(authClient, fleetClient, bookingClient, paymentClient, notificationClient, logger, cfg.RateLimitRequestsPerSecond, cfg.RateLimitBurst)
+	r := router.New(authClient, fleetClient, bookingClient, paymentClient, notificationClient, logger, cfg.RateLimitRequestsPerSecond, cfg.RateLimitBurst, cfg.CORSAllowedOrigins)
 
 	// 5. Configure the HTTP server
 	srv := &http.Server{

@@ -3,10 +3,10 @@ package handler
 import (
 	"encoding/json"
 	"net/http"
-	"strconv"
 
 	"github.com/biruk/bus-ticket/api-gateway/internal/middleware"
 	pb "github.com/biruk/bus-ticket/api-gateway/internal/proto/fleet"
+	"github.com/go-chi/chi/v5"
 )
 
 type FleetHandler struct {
@@ -41,6 +41,12 @@ type createScheduleRequest struct {
 	Status        string  `json:"status"`
 }
 
+type createSeatLayoutRequest struct {
+	SeatNumber string `json:"seat_number"`
+	IsWindow   bool   `json:"is_window"`
+	IsAisle    bool   `json:"is_aisle"`
+}
+
 // --- Handlers ---
 
 func (h *FleetHandler) CreateBus(w http.ResponseWriter, r *http.Request) {
@@ -67,18 +73,11 @@ func (h *FleetHandler) CreateBus(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *FleetHandler) ListBuses(w http.ResponseWriter, r *http.Request) {
-	limitStr := r.URL.Query().Get("limit")
-	offsetStr := r.URL.Query().Get("offset")
-	
-	limit, _ := strconv.Atoi(limitStr)
-	offset, _ := strconv.Atoi(offsetStr)
-	if limit <= 0 {
-		limit = 10
-	}
+	limit, offset := parseLimitOffset(r)
 
 	resp, err := h.fleetClient.ListBuses(r.Context(), &pb.ListBusesRequest{
-		Limit:  int32(limit),
-		Offset: int32(offset),
+		Limit:  limit,
+		Offset: offset,
 	})
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
@@ -113,9 +112,11 @@ func (h *FleetHandler) CreateRoute(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *FleetHandler) ListRoutes(w http.ResponseWriter, r *http.Request) {
+	limit, offset := parseLimitOffset(r)
+
 	resp, err := h.fleetClient.ListRoutes(r.Context(), &pb.ListRoutesRequest{
-		Limit:  10,
-		Offset: 0,
+		Limit:  limit,
+		Offset: offset,
 	})
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
@@ -149,9 +150,56 @@ func (h *FleetHandler) CreateSchedule(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *FleetHandler) ListSchedules(w http.ResponseWriter, r *http.Request) {
+	limit, offset := parseLimitOffset(r)
+
 	resp, err := h.fleetClient.ListSchedules(r.Context(), &pb.ListSchedulesRequest{
-		Limit:  10,
-		Offset: 0,
+		Limit:  limit,
+		Offset: offset,
+	})
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	writeProtoJSON(w, http.StatusOK, resp)
+}
+
+func (h *FleetHandler) CreateSeatLayout(w http.ResponseWriter, r *http.Request) {
+	busID := chi.URLParam(r, "bus_id")
+	if busID == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "missing bus_id"})
+		return
+	}
+
+	var req createSeatLayoutRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"})
+		return
+	}
+
+	resp, err := h.fleetClient.CreateSeatLayout(r.Context(), &pb.CreateSeatLayoutRequest{
+		BusId:      busID,
+		SeatNumber: req.SeatNumber,
+		IsWindow:   req.IsWindow,
+		IsAisle:    req.IsAisle,
+	})
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	writeProtoJSON(w, http.StatusCreated, resp)
+}
+
+func (h *FleetHandler) ListBusSeats(w http.ResponseWriter, r *http.Request) {
+	busID := chi.URLParam(r, "bus_id")
+	if busID == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "missing bus_id"})
+		return
+	}
+
+	resp, err := h.fleetClient.ListBusSeats(r.Context(), &pb.ListBusSeatsRequest{
+		BusId: busID,
 	})
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})

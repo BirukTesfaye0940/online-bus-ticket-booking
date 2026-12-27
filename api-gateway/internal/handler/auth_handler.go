@@ -70,7 +70,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	writeProtoJSON(w, http.StatusCreated, resp)
 }
 
-// CreateStaff handles POST /api/v1/admin/staff (Admin only)
+// CreateStaff handles POST /api/v1/auth/admin/staff (Admin only)
 func (h *AuthHandler) CreateStaff(w http.ResponseWriter, r *http.Request) {
 	var req registerRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {

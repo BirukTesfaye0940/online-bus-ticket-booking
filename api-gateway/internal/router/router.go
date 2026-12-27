@@ -15,7 +15,7 @@ import (
 )
 
 // New constructs the chi router with the full middleware pipeline and all routes.
-func New(authClient pb.AuthServiceClient, fleetClient fleetpb.FleetServiceClient, bookingClient bookingpb.BookingServiceClient, paymentClient paymentpb.PaymentServiceClient, notificationClient notifpb.NotificationServiceClient, logger *zap.Logger, rps float64, burst int) *chi.Mux {
+func New(authClient pb.AuthServiceClient, fleetClient fleetpb.FleetServiceClient, bookingClient bookingpb.BookingServiceClient, paymentClient paymentpb.PaymentServiceClient, notificationClient notifpb.NotificationServiceClient, logger *zap.Logger, rps float64, burst int, corsAllowedOrigins string) *chi.Mux {
 	r := chi.NewRouter()
 
 	// --- Global middleware (applied to every request) ---
@@ -23,6 +23,7 @@ func New(authClient pb.AuthServiceClient, fleetClient fleetpb.FleetServiceClient
 	r.Use(middleware.Metrics) // ← Prometheus counter/histogram per request
 	r.Use(middleware.Logger(logger))
 	r.Use(middleware.Recoverer(logger))
+	r.Use(middleware.CORS(corsAllowedOrigins))
 	r.Use(chiMiddleware.StripSlashes)
 	r.Use(middleware.RateLimiter(rps, burst))
 
@@ -69,6 +70,7 @@ func New(authClient pb.AuthServiceClient, fleetClient fleetpb.FleetServiceClient
 			r.Group(func(r chi.Router) {
 				// Anyone can GET (Public safely perfectly flexibly securely smartly properly structurally)
 				r.Get("/buses", fleetHandler.ListBuses)
+				r.Get("/buses/{bus_id}/seats", fleetHandler.ListBusSeats)
 				r.Get("/routes", fleetHandler.ListRoutes)
 				r.Get("/schedules", fleetHandler.ListSchedules)
 			})
@@ -79,6 +81,7 @@ func New(authClient pb.AuthServiceClient, fleetClient fleetpb.FleetServiceClient
 				r.Use(middleware.RequireRole("ROLE_SUPER_ADMIN", "ROLE_BUS_WORKER_ADMIN"))
 				
 				r.Post("/buses", fleetHandler.CreateBus)
+				r.Post("/buses/{bus_id}/seats", fleetHandler.CreateSeatLayout)
 				r.Post("/routes", fleetHandler.CreateRoute)
 				r.Post("/schedules", fleetHandler.CreateSchedule)
 				r.Get("/metrics", fleetHandler.GetMetrics)

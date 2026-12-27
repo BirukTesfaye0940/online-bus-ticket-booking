@@ -2,6 +2,8 @@
 
 This document tracks all REST API endpoints exposed by the API Gateway for frontend consumption. It will be updated as new microservices are integrated.
 
+> **CORS Configuration:** Set `CORS_ALLOWED_ORIGINS` (comma-separated origins, or `*`) on `api-gateway`. Defaults to `http://localhost:5173,http://127.0.0.1:5173`. Allowed headers: `Authorization`, `Content-Type`, `X-Request-ID`.
+
 ---
 
 ## 1. Auth Service
@@ -136,6 +138,35 @@ Invalidates previous unused codes and sends a new 6-digit code.
 }
 ```
 
+### **Admin: Create Staff Member**
+Creates a new `ROLE_STAFF` account scoped to the calling admin's `company_id`.
+* **Method:** `POST`
+* **Endpoint:** `/api/v1/auth/admin/staff`
+* **Headers:** `Authorization: Bearer <admin_jwt_token>`, `Content-Type: application/json` (`ROLE_SUPER_ADMIN` or `ROLE_BUS_WORKER_ADMIN`)
+
+**Request Body:**
+```json
+{
+  "email": "staff@selambus.com",
+  "password": "securepassword123",
+  "full_name": "Abebe Kebede",
+  "phone_number": "+251911223344"
+}
+```
+
+**Response Body (201 Created):**
+```json
+{
+  "user": {
+    "id": "uuid-string",
+    "email": "staff@selambus.com",
+    "full_name": "Abebe Kebede",
+    "phone_number": "+251911223344",
+    "role": "ROLE_STAFF"
+  }
+}
+```
+
 ---
 
 ## 2. Fleet Service
@@ -166,7 +197,7 @@ Registers a new bus entity to the fleet.
 
 ### **List Buses**
 * **Method:** `GET`
-* **Endpoint:** `/api/v1/fleet/buses?limit=10&offset=0`
+* **Endpoint:** `/api/v1/fleet/buses?limit=20&offset=0`
 **Response Body (200 OK):**
 ```json
 {
@@ -176,6 +207,51 @@ Registers a new bus entity to the fleet.
       "plate_number": "AA-1234A",
       "operator_name": "Selam Bus",
       "capacity": 55
+    }
+  ]
+}
+```
+
+### **Add Bus Seat Layout (Admin Only)**
+* **Method:** `POST`
+* **Endpoint:** `/api/v1/fleet/buses/{bus_id}/seats`
+* **Headers:** `Authorization: Bearer <admin_jwt_token>`, `Content-Type: application/json` (`ROLE_SUPER_ADMIN` or `ROLE_BUS_WORKER_ADMIN`)
+
+**Request Body:**
+```json
+{
+  "seat_number": "A1",
+  "is_window": true,
+  "is_aisle": false
+}
+```
+
+**Response Body (201 Created):**
+```json
+{
+  "id": "uuid-string",
+  "bus_id": "uuid-string",
+  "seat_number": "A1",
+  "is_window": true,
+  "is_aisle": false
+}
+```
+
+### **List Bus Seat Layout**
+Returns the static seat layout configured for a bus.
+* **Method:** `GET`
+* **Endpoint:** `/api/v1/fleet/buses/{bus_id}/seats`
+
+**Response Body (200 OK):**
+```json
+{
+  "seats": [
+    {
+      "id": "uuid-string",
+      "bus_id": "uuid-string",
+      "seat_number": "A1",
+      "is_window": true,
+      "is_aisle": false
     }
   ]
 }
@@ -197,7 +273,7 @@ Registers a new bus entity to the fleet.
 
 ### **List Routes**
 * **Method:** `GET`
-* **Endpoint:** `/api/v1/fleet/routes`
+* **Endpoint:** `/api/v1/fleet/routes?limit=20&offset=0`
 
 ### **Create a Schedule**
 * **Method:** `POST`
@@ -217,7 +293,9 @@ Registers a new bus entity to the fleet.
 
 ### **List Schedules**
 * **Method:** `GET`
-* **Endpoint:** `/api/v1/fleet/schedules`
+* **Endpoint:** `/api/v1/fleet/schedules?limit=20&offset=0`
+
+*(Note: A combined per-schedule real-time seat-availability endpoint merging Postgres bookings and Redis locks is not yet implemented.)*
 
 ### **Fleet Metrics (Admin Only)**
 * **Method:** `GET`
@@ -236,7 +314,8 @@ Registers a new bus entity to the fleet.
 
 ## 3. Booking Service
 
-### **Initiate Booking**
+### **Initiate Booking (and Payment Intent)**
+Locks the seat in Redis for 10 minutes, creates a `PENDING` booking using the authoritative schedule price from `fleet-service` (rejects mismatches if a non-zero `price` is supplied), and creates a Stripe PaymentIntent via `payment-service` — returning `client_secret` directly in the response.
 * **Method:** `POST`
 * **Endpoint:** `/api/v1/bookings`
 * **Headers:** `Authorization: Bearer <jwt_token>`, `Content-Type: application/json`
@@ -250,10 +329,41 @@ Registers a new bus entity to the fleet.
 }
 ```
 
+**Response Body (201 Created):**
+```json
+{
+  "id": "uuid-string",
+  "user_id": "uuid-string",
+  "schedule_id": "uuid-string",
+  "seat_number": "A1",
+  "status": "PENDING",
+  "price": 450.0,
+  "created_at": "2026-04-25T12:00:00Z",
+  "client_secret": "pi_xxx_secret_yyy"
+}
+```
+
 ### **List My Bookings**
 * **Method:** `GET`
 * **Endpoint:** `/api/v1/bookings?limit=10&offset=0`
 * **Headers:** `Authorization: Bearer <jwt_token>`
+
+**Response Body (200 OK):**
+```json
+{
+  "bookings": [
+    {
+      "id": "uuid-string",
+      "user_id": "uuid-string",
+      "schedule_id": "uuid-string",
+      "seat_number": "A1",
+      "status": "CONFIRMED",
+      "price": 450.0,
+      "created_at": "2026-04-25T12:00:00Z"
+    }
+  ]
+}
+```
 
 ### **Cancel Booking**
 Cancels a `PENDING` or `CONFIRMED` booking. Requires booking ownership (or matching-company staff/admin, or `ROLE_SUPER_ADMIN`). Also cancels pending departure reminders and sends a cancellation notice.
@@ -331,7 +441,7 @@ Retrieves the list of passengers for a specific schedule.
 ## 4. Payment Integrations (Webhooks)
 
 ### **Stripe Payment Webhook**
-Accepts asynchronous payload triggers confirming standard Intent completions securely stripping local Redis holds organically safely securely expertly gracefully mapping natively seamlessly effectively firmly safely.
+Receives asynchronous Stripe webhook events (e.g., `payment_intent.succeeded`) to confirm bookings and release Redis seat locks.
 * **Method:** `POST`
 * **Endpoint:** `/api/v1/webhooks/stripe`
 * **Headers:** `Stripe-Signature: <string>`

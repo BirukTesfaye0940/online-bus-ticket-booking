@@ -63,7 +63,7 @@ Each service internally follows **Clean Architecture**:
 ## 🛠️ Tech Stack
 
 | Layer | Technology |
-| --- | --- |
+|---|---|
 | Language | Go (standard `net/http`, Go 1.22+ routing) |
 | Internal Comms | gRPC + Protocol Buffers |
 | Database | PostgreSQL (via `pgx`) |
@@ -157,7 +157,6 @@ Flutter App / React Admin Portal
 - **Booking Expiry** is owned by `booking-service` via a 1-minute ticker that expires stale `PENDING` bookings (after 10 minutes) and cancels their Stripe PaymentIntent. Late payment webhooks for already-`EXPIRED`/`CANCELLED` bookings trigger a refund (or flag `NEEDS_REFUND`) and still return HTTP 200.
 
 ## Known Limitations (Deferred)
-
 - **Refunds for user-cancelled paid bookings:** Automatic Stripe refunds when a passenger cancels an already-`CONFIRMED` booking are planned for a later phase.
 - **Push device tokens:** `PushSender` is currently an interface + mock logger; device-token storage and FCM integration are deferred.
 - **Transactional outbox:** Best-effort gRPC enqueue with short timeout can drop a notification during an outage; an outbox table is deferred.

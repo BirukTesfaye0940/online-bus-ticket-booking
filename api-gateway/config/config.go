@@ -18,6 +18,9 @@ type Config struct {
 	// Rate limiting
 	RateLimitRequestsPerSecond float64 `mapstructure:"RATE_LIMIT_RPS"`
 	RateLimitBurst             int     `mapstructure:"RATE_LIMIT_BURST"`
+
+	// CORS (comma-separated allowed origins, or "*")
+	CORSAllowedOrigins string `mapstructure:"CORS_ALLOWED_ORIGINS"`
 }
 
 func Load() (*Config, error) {
@@ -29,6 +32,7 @@ func Load() (*Config, error) {
 	viper.SetDefault("NOTIFICATION_SERVICE_ADDR", "localhost:50055")
 	viper.SetDefault("RATE_LIMIT_RPS", 10)
 	viper.SetDefault("RATE_LIMIT_BURST", 20)
+	viper.SetDefault("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
 
 	// Load .env file if present (ignored in prod where real env vars are set)
 	viper.SetConfigFile(".env")
