@@ -54,6 +54,7 @@ android/key.properties
 # --- Environment & Secrets (CRITICAL) ---
 .env
 *.env
+!.env.example
 config.yaml
 # Keep the example, ignore the real one
 !config.example.yaml

@@ -1,21 +1,194 @@
 services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: bus-ticket-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: postgres
+    ports:
+      - "${POSTGRES_HOST_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init-dbs.sql:/docker-entrypoint-initdb.d/01-init-dbs.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
   redis:
     image: redis:7-alpine
     container_name: bus-ticket-redis
     command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
     ports:
-      - "6379:6379"
+      - "${REDIS_HOST_PORT:-6379}:6379"
     volumes:
       - redis_data:/data
-    restart: always
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
 
   mailpit:
     image: axllent/mailpit:latest
     container_name: bus-ticket-mailpit
     ports:
-      - "1025:1025" # SMTP
-      - "8025:8025" # Web UI
-    restart: always
+      - "${MAILPIT_SMTP_PORT:-1025}:1025" # SMTP
+      - "${MAILPIT_UI_PORT:-8025}:8025"   # Web UI
+    restart: unless-stopped
+
+  migrate:
+    image: migrate/migrate:v4.18.2
+    container_name: bus-ticket-migrate
+    entrypoint: ["/bin/sh", "/run-migrations.sh"]
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    volumes:
+      - ./docker/migrate/run-migrations.sh:/run-migrations.sh:ro
+      - ./auth-service/sql/migrations:/migrations/auth-service:ro
+      - ./fleet-service/sql/migrations:/migrations/fleet-service:ro
+      - ./booking-service/sql/migrations:/migrations/booking-service:ro
+      - ./payment-service/sql/migrations:/migrations/payment-service:ro
+      - ./notification-service/sql/migrations:/migrations/notification-service:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE: auth-service
+    container_name: bus-ticket-auth-service
+    environment:
+      DB_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/bus_auth_db?sslmode=disable
+      GRPC_PORT: "50051"
+      JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-change-me}
+      TOKEN_DURATION: ${TOKEN_DURATION:-24h}
+      EMAIL_VERIFICATION_ENABLED: ${EMAIL_VERIFICATION_ENABLED:-true}
+      VERIFICATION_CODE_TTL: ${VERIFICATION_CODE_TTL:-15m}
+      NOTIFICATION_SERVICE_ADDR: notification-service:50055
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  fleet-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE: fleet-service
+    container_name: bus-ticket-fleet-service
+    environment:
+      DB_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/bus_fleet_db?sslmode=disable
+      GRPC_PORT: "50052"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  booking-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE: booking-service
+    container_name: bus-ticket-booking-service
+    environment:
+      DB_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/bus_booking_db?sslmode=disable
+      GRPC_PORT: "50053"
+      REDIS_URL: redis:6379
+      AUTH_SERVICE_ADDR: auth-service:50051
+      FLEET_SERVICE_ADDR: fleet-service:50052
+      PAYMENT_SERVICE_ADDR: payment-service:50054
+      NOTIFICATION_SERVICE_ADDR: notification-service:50055
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE: payment-service
+    container_name: bus-ticket-payment-service
+    environment:
+      DB_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/bus_payment_db?sslmode=disable
+      GRPC_PORT: "50054"
+      BOOKING_SERVICE_ADDR: booking-service:50053
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE: notification-service
+    container_name: bus-ticket-notification-service
+    environment:
+      DB_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/bus_notification_db?sslmode=disable
+      GRPC_PORT: "50055"
+      REDIS_URL: redis:6379
+      BOOKING_SERVICE_ADDR: booking-service:50053
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_FROM: ${SMTP_FROM:-no-reply@wayfare.local}
+      REMINDER_OFFSETS: ${REMINDER_OFFSETS:-24h,1h}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    restart: unless-stopped
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE: api-gateway
+    container_name: bus-ticket-api-gateway
+    environment:
+      HTTP_PORT: "8080"
+      AUTH_SERVICE_ADDR: auth-service:50051
+      FLEET_SERVICE_ADDR: fleet-service:50052
+      BOOKING_SERVICE_ADDR: booking-service:50053
+      PAYMENT_SERVICE_ADDR: payment-service:50054
+      NOTIFICATION_SERVICE_ADDR: notification-service:50055
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      RATE_LIMIT_RPS: ${RATE_LIMIT_RPS:-10}
+      RATE_LIMIT_BURST: ${RATE_LIMIT_BURST:-20}
+    ports:
+      - "${GATEWAY_HOST_PORT:-8080}:8080"
+    depends_on:
+      - auth-service
+      - fleet-service
+      - booking-service
+      - payment-service
+      - notification-service
+    restart: unless-stopped
 
 volumes:
+  postgres_data:
   redis_data:

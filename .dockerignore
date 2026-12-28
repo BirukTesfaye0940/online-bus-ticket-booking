@@ -1,0 +1,16 @@
+.git
+.gitignore
+**/.env
+**/*.env
+!**/.env.example
+README.md
+FRONTEND_API_REFERENCE.md
+readme-int.txt
+docker
+docker-compose.yml
+**/main
+**/*.test
+**/*.out
+**/bin
+node_modules
+.DS_Store
