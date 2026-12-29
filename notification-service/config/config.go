@@ -35,6 +35,11 @@ func LoadConfig() (*Config, error) {
 	viper.SetDefault("SMTP_FROM", "no-reply@busticket.local")
 	viper.SetDefault("REMINDER_OFFSETS", "24h,1h")
 
+	// Register env keys so viper.Unmarshal reads them even when no .env file is present.
+	_ = viper.BindEnv("DB_URL")
+	_ = viper.BindEnv("SMTP_USER")
+	_ = viper.BindEnv("SMTP_PASS")
+
 	viper.SetConfigFile(".env")
 	viper.SetConfigType("env")
 	_ = viper.ReadInConfig()

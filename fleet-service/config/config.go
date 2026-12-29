@@ -12,6 +12,9 @@ type Config struct {
 func LoadConfig() (*Config, error) {
 	viper.SetDefault("GRPC_PORT", "50052")
 
+	// Register env keys so viper.Unmarshal reads them even when no .env file is present.
+	_ = viper.BindEnv("DB_URL")
+
 	// Load .env file if present
 	viper.SetConfigFile(".env")
 	viper.SetConfigType("env")

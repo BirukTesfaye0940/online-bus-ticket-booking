@@ -22,6 +22,9 @@ func LoadConfig() (*Config, error) {
 	viper.SetDefault("AUTH_SERVICE_ADDR", "localhost:50051")
 	viper.SetDefault("NOTIFICATION_SERVICE_ADDR", "localhost:50055")
 
+	// Register env keys so viper.Unmarshal reads them even when no .env file is present.
+	_ = viper.BindEnv("DB_URL")
+
 	viper.SetConfigFile(".env")
 	viper.SetConfigType("env")
 	_ = viper.ReadInConfig()

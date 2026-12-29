@@ -16,6 +16,11 @@ func LoadConfig() (*Config, error) {
 	viper.SetDefault("GRPC_PORT", "50054")
 	viper.SetDefault("BOOKING_SERVICE_ADDR", "localhost:50053")
 
+	// Register env keys so viper.Unmarshal reads them even when no .env file is present.
+	_ = viper.BindEnv("DB_URL")
+	_ = viper.BindEnv("STRIPE_SECRET_KEY")
+	_ = viper.BindEnv("STRIPE_WEBHOOK_SECRET")
+
 	viper.SetConfigFile(".env")
 	viper.SetConfigType("env")
 	_ = viper.ReadInConfig()
