@@ -110,6 +110,11 @@ migrate -path auth-service/sql/schema \
         -database "postgres://user:pass@localhost:5432/bus_auth_db?sslmode=disable" up
 ```
 
+> **Seeded Super Admin (Local Dev):**
+> - **Email:** `admin@bus.com`
+> - **Password:** `admin`
+> - **Role:** `ROLE_SUPER_ADMIN` (change this in production)
+
 ### 4. Start a Service
 
 ```bash
