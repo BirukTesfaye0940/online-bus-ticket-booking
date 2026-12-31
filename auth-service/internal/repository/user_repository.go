@@ -103,6 +103,77 @@ func (r *userRepository) SetEmailVerified(ctx context.Context, id uuid.UUID, ver
 	return toDomainUser(user), nil
 }
 
+func (r *userRepository) ListStaff(ctx context.Context, companyID uuid.UUID) ([]*domain.User, error) {
+	var rows []User
+	var err error
+	if companyID == uuid.Nil {
+		rows, err = r.queries.ListAllStaff(ctx)
+	} else {
+		rows, err = r.queries.ListStaffByCompany(ctx, pgtype.UUID{Bytes: companyID, Valid: true})
+	}
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*domain.User, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, toDomainUser(row))
+	}
+	return out, nil
+}
+
+type companyRepository struct {
+	queries *Queries
+}
+
+func NewCompanyRepository(queries *Queries) domain.CompanyRepository {
+	return &companyRepository{queries: queries}
+}
+
+func (r *companyRepository) CreateCompany(ctx context.Context, name, code string) (*domain.Company, error) {
+	row, err := r.queries.CreateCompany(ctx, CreateCompanyParams{
+		Name:   name,
+		Code:   code,
+		Status: "ACTIVE",
+	})
+	if err != nil {
+		return nil, err
+	}
+	return toDomainCompany(row), nil
+}
+
+func (r *companyRepository) GetCompanyByID(ctx context.Context, id uuid.UUID) (*domain.Company, error) {
+	row, err := r.queries.GetCompanyByID(ctx, pgtype.UUID{Bytes: id, Valid: true})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, domain.ErrCompanyNotFound
+		}
+		return nil, err
+	}
+	return toDomainCompany(row), nil
+}
+
+func (r *companyRepository) ListCompanies(ctx context.Context) ([]*domain.Company, error) {
+	rows, err := r.queries.ListCompanies(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*domain.Company, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, toDomainCompany(row))
+	}
+	return out, nil
+}
+
+func toDomainCompany(c Company) *domain.Company {
+	return &domain.Company{
+		ID:        uuid.UUID(c.ID.Bytes),
+		Name:      c.Name,
+		Code:      c.Code,
+		Status:    c.Status,
+		CreatedAt: c.CreatedAt.Time,
+	}
+}
+
 type verificationRepository struct {
 	queries *Queries
 }

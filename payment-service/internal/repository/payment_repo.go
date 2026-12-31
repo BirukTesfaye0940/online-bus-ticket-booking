@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/biruk/bus-ticket/payment-service/internal/domain"
 	"github.com/google/uuid"
@@ -20,7 +21,9 @@ func NewPaymentRepository(q *Queries) domain.PaymentRepository {
 
 func (r *paymentRepository) CreateTransaction(ctx context.Context, bookingID, userID string, amount float64, stripeIntentID, status string) (*domain.Transaction, error) {
 	numericAmount := pgtype.Numeric{}
-	_ = numericAmount.Scan(float32(amount))
+	if err := numericAmount.Scan(fmt.Sprintf("%.2f", amount)); err != nil {
+		return nil, fmt.Errorf("invalid amount: %w", err)
+	}
 
 	t, err := r.queries.CreateTransaction(ctx, CreateTransactionParams{
 		BookingID:      r.stringToUUID(bookingID),

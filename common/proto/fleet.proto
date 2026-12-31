@@ -54,6 +54,7 @@ message CreateBusRequest {
 message ListBusesRequest {
   int32 limit = 1;
   int32 offset = 2;
+  string company_id = 3;
 }
 
 message ListBusesResponse {
@@ -80,6 +81,7 @@ message CreateRouteRequest {
 message ListRoutesRequest {
   int32 limit = 1;
   int32 offset = 2;
+  string company_id = 3;
 }
 
 message ListRoutesResponse {
@@ -94,6 +96,8 @@ message ScheduleResponse {
   string arrival_time = 5;
   double price = 6;
   string status = 7;
+  string company_id = 8;
+  string operator_name = 9;
 }
 
 message CreateScheduleRequest {
@@ -103,11 +107,13 @@ message CreateScheduleRequest {
   string arrival_time = 4;
   double price = 5;
   string status = 6;
+  string company_id = 7;
 }
 
 message ListSchedulesRequest {
   int32 limit = 1;
   int32 offset = 2;
+  string company_id = 3;
 }
 
 message ListSchedulesResponse {

@@ -26,6 +26,12 @@ type initiateBookingRequest struct {
 	Price      float64 `json:"price"`
 }
 
+type initiateBatchBookingRequest struct {
+	ScheduleId  string   `json:"schedule_id"`
+	SeatNumbers []string `json:"seat_numbers"`
+	Price       float64  `json:"price"`
+}
+
 type boardPassengerRequest struct {
 	BookingId string `json:"booking_id"`
 }
@@ -56,15 +62,75 @@ func (h *BookingHandler) InitiateBooking(w http.ResponseWriter, r *http.Request)
 	})
 
 	if err != nil {
-		writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
+		switch status.Code(err) {
+		case codes.AlreadyExists:
+			writeJSON(w, http.StatusConflict, map[string]string{"error": status.Convert(err).Message()})
+		case codes.InvalidArgument:
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": status.Convert(err).Message()})
+		default:
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": status.Convert(err).Message()})
+		}
 		return
 	}
 
 	writeProtoJSON(w, http.StatusCreated, resp)
 }
 
+func (h *BookingHandler) InitiateBatchBooking(w http.ResponseWriter, r *http.Request) {
+	var req initiateBatchBookingRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"})
+		return
+	}
+
+	userID, _ := r.Context().Value(middleware.UserIDKey).(string)
+
+	resp, err := h.bookingClient.InitiateBatchBooking(r.Context(), &pb.InitiateBatchBookingRequest{
+		UserId:      userID,
+		ScheduleId:  req.ScheduleId,
+		SeatNumbers: req.SeatNumbers,
+		Price:       req.Price,
+		CompanyId:   "",
+	})
+	if err != nil {
+		switch status.Code(err) {
+		case codes.AlreadyExists:
+			writeJSON(w, http.StatusConflict, map[string]string{"error": status.Convert(err).Message()})
+		case codes.InvalidArgument:
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": status.Convert(err).Message()})
+		default:
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": status.Convert(err).Message()})
+		}
+		return
+	}
+
+	writeProtoJSON(w, http.StatusCreated, resp)
+}
+
+func (h *BookingHandler) ListTakenSeats(w http.ResponseWriter, r *http.Request) {
+	scheduleID := chi.URLParam(r, "schedule_id")
+	if scheduleID == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "missing schedule_id"})
+		return
+	}
+
+	resp, err := h.bookingClient.ListTakenSeats(r.Context(), &pb.ListTakenSeatsRequest{
+		ScheduleId: scheduleID,
+	})
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	writeProtoJSON(w, http.StatusOK, resp)
+}
+
 func (h *BookingHandler) GetMetrics(w http.ResponseWriter, r *http.Request) {
+	role, _ := r.Context().Value(middleware.RoleKey).(string)
 	companyID, _ := r.Context().Value(middleware.CompanyIDKey).(string)
+	if role == "ROLE_SUPER_ADMIN" || companyID == "00000000-0000-0000-0000-000000000000" {
+		companyID = ""
+	}
 
 	resp, err := h.bookingClient.GetMetrics(r.Context(), &pb.GetMetricsRequest{
 		CompanyId: companyID,
@@ -153,13 +219,26 @@ func (h *BookingHandler) BoardPassenger(w http.ResponseWriter, r *http.Request) 
 	}
 
 	staffID, _ := r.Context().Value(middleware.UserIDKey).(string)
+	role, _ := r.Context().Value(middleware.RoleKey).(string)
+	companyID, _ := r.Context().Value(middleware.CompanyIDKey).(string)
 
 	resp, err := h.bookingClient.BoardPassenger(r.Context(), &pb.BoardPassengerRequest{
-		BookingId: req.BookingId,
-		StaffId:   staffID,
+		BookingId:       req.BookingId,
+		StaffId:         staffID,
+		CallerCompanyId: companyID,
+		Role:            role,
 	})
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		switch status.Code(err) {
+		case codes.PermissionDenied:
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": status.Convert(err).Message()})
+		case codes.NotFound:
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": status.Convert(err).Message()})
+		case codes.FailedPrecondition:
+			writeJSON(w, http.StatusConflict, map[string]string{"error": status.Convert(err).Message()})
+		default:
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		}
 		return
 	}
 
@@ -174,6 +253,8 @@ func (h *BookingHandler) ProxyBooking(w http.ResponseWriter, r *http.Request) {
 	}
 
 	staffID, _ := r.Context().Value(middleware.UserIDKey).(string)
+	role, _ := r.Context().Value(middleware.RoleKey).(string)
+	companyID, _ := r.Context().Value(middleware.CompanyIDKey).(string)
 
 	resp, err := h.bookingClient.ProxyBooking(r.Context(), &pb.ProxyBookingRequest{
 		ScheduleId:     req.ScheduleId,
@@ -182,8 +263,14 @@ func (h *BookingHandler) ProxyBooking(w http.ResponseWriter, r *http.Request) {
 		PassengerPhone: req.PassengerPhone,
 		StaffId:        staffID,
 		Price:          req.Price,
+		CompanyId:      companyID,
+		Role:           role,
 	})
 	if err != nil {
+		if status.Code(err) == codes.PermissionDenied {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": status.Convert(err).Message()})
+			return
+		}
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
@@ -198,10 +285,19 @@ func (h *BookingHandler) GetManifest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	role, _ := r.Context().Value(middleware.RoleKey).(string)
+	companyID, _ := r.Context().Value(middleware.CompanyIDKey).(string)
+
 	resp, err := h.bookingClient.GetBoardingManifest(r.Context(), &pb.GetBoardingManifestRequest{
-		ScheduleId: scheduleID,
+		ScheduleId:      scheduleID,
+		CallerCompanyId: companyID,
+		Role:            role,
 	})
 	if err != nil {
+		if status.Code(err) == codes.PermissionDenied {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": status.Convert(err).Message()})
+			return
+		}
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}

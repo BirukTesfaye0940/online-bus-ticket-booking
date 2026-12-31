@@ -11,6 +11,9 @@ service AuthService {
   rpc GetUser(GetUserRequest) returns (GetUserResponse);
   rpc VerifyEmail(VerifyEmailRequest) returns (VerifyEmailResponse);
   rpc ResendVerification(ResendVerificationRequest) returns (ResendVerificationResponse);
+  rpc CreateCompany(CreateCompanyRequest) returns (CreateCompanyResponse);
+  rpc ListCompanies(ListCompaniesRequest) returns (ListCompaniesResponse);
+  rpc ListStaff(ListStaffRequest) returns (ListStaffResponse);
 }
 
 enum Role {
@@ -92,4 +95,35 @@ message ResendVerificationRequest {
 message ResendVerificationResponse {
   bool sent = 1;
   string message = 2;
+}
+
+message Company {
+  string id = 1;
+  string name = 2;
+  string code = 3;
+  string status = 4;
+  string created_at = 5;
+}
+
+message CreateCompanyRequest {
+  string name = 1;
+  string code = 2;
+}
+
+message CreateCompanyResponse {
+  Company company = 1;
+}
+
+message ListCompaniesRequest {}
+
+message ListCompaniesResponse {
+  repeated Company companies = 1;
+}
+
+message ListStaffRequest {
+  string company_id = 1;
+}
+
+message ListStaffResponse {
+  repeated User staff = 1;
 }

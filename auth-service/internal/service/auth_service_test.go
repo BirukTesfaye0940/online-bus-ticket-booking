@@ -60,6 +60,20 @@ func (f *fakeUserRepo) SetEmailVerified(ctx context.Context, id uuid.UUID, verif
 	return u, nil
 }
 
+func (f *fakeUserRepo) ListStaff(ctx context.Context, companyID uuid.UUID) ([]*domain.User, error) {
+	var out []*domain.User
+	for _, u := range f.byID {
+		if u.Role != domain.RoleStaff {
+			continue
+		}
+		if companyID != uuid.Nil && u.CompanyID != companyID {
+			continue
+		}
+		out = append(out, u)
+	}
+	return out, nil
+}
+
 type fakeVerificationRepo struct {
 	codes       []*domain.VerificationCode
 	invalidated bool
@@ -240,5 +254,59 @@ func TestEmailVerification_ExpiredAndResendAndMaxAttempts(t *testing.T) {
 	}
 	if !errors.Is(lastErr, domain.ErrTooManyAttempts) {
 		t.Fatalf("expected ErrTooManyAttempts after 5 wrong tries, got %v", lastErr)
+	}
+}
+
+type fakeCompanyRepo struct {
+	companies []*domain.Company
+}
+
+func (f *fakeCompanyRepo) CreateCompany(ctx context.Context, name, code string) (*domain.Company, error) {
+	c := &domain.Company{ID: uuid.New(), Name: name, Code: code, Status: "ACTIVE", CreatedAt: time.Now()}
+	f.companies = append(f.companies, c)
+	return c, nil
+}
+func (f *fakeCompanyRepo) GetCompanyByID(ctx context.Context, id uuid.UUID) (*domain.Company, error) {
+	for _, c := range f.companies {
+		if c.ID == id {
+			return c, nil
+		}
+	}
+	return nil, domain.ErrCompanyNotFound
+}
+func (f *fakeCompanyRepo) ListCompanies(ctx context.Context) ([]*domain.Company, error) {
+	return f.companies, nil
+}
+
+func TestCompanyOnboardingAndStaffScoping(t *testing.T) {
+	uRepo := newFakeUserRepo()
+	cRepo := &fakeCompanyRepo{}
+	svc := WithCompanyRepository(NewAuthService(uRepo, "secret", time.Hour), cRepo)
+
+	compA, err := svc.CreateCompany(context.Background(), "Selam Bus", "selam")
+	if err != nil || compA.Code != "SELAM" {
+		t.Fatalf("expected uppercased SELAM company, got %+v err=%v", compA, err)
+	}
+	compB, err := svc.CreateCompany(context.Background(), "Sky Bus", "SKY")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	allComps, err := svc.ListCompanies(context.Background())
+	if err != nil || len(allComps) != 2 {
+		t.Fatalf("expected 2 companies, got %d err=%v", len(allComps), err)
+	}
+
+	_, _, _ = svc.Register(context.Background(), "s1@selam.com", "pass1234", "Staff A1", "+251911000001", domain.RoleStaff, compA.ID)
+	_, _, _ = svc.Register(context.Background(), "s2@sky.com", "pass1234", "Staff B1", "+251911000002", domain.RoleStaff, compB.ID)
+	_, _, _ = svc.Register(context.Background(), "admin@selam.com", "pass1234", "Admin A", "+251911000003", domain.RoleBusWorkerAdmin, compA.ID)
+
+	staffA, err := svc.ListStaff(context.Background(), compA.ID)
+	if err != nil || len(staffA) != 1 || staffA[0].Email != "s1@selam.com" {
+		t.Fatalf("expected only Staff A1 for compA, got %+v err=%v", staffA, err)
+	}
+
+	allStaff, err := svc.ListStaff(context.Background(), uuid.Nil)
+	if err != nil || len(allStaff) != 2 {
+		t.Fatalf("expected 2 total staff for Super Admin, got %d err=%v", len(allStaff), err)
 	}
 }

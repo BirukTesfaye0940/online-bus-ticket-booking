@@ -7,6 +7,8 @@ import (
 	"github.com/biruk/bus-ticket/api-gateway/internal/middleware"
 	pb "github.com/biruk/bus-ticket/api-gateway/internal/proto/fleet"
 	"github.com/go-chi/chi/v5"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type FleetHandler struct {
@@ -74,10 +76,12 @@ func (h *FleetHandler) CreateBus(w http.ResponseWriter, r *http.Request) {
 
 func (h *FleetHandler) ListBuses(w http.ResponseWriter, r *http.Request) {
 	limit, offset := parseLimitOffset(r)
+	companyID := r.URL.Query().Get("company_id")
 
 	resp, err := h.fleetClient.ListBuses(r.Context(), &pb.ListBusesRequest{
-		Limit:  limit,
-		Offset: offset,
+		Limit:     limit,
+		Offset:    offset,
+		CompanyId: companyID,
 	})
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
@@ -113,10 +117,12 @@ func (h *FleetHandler) CreateRoute(w http.ResponseWriter, r *http.Request) {
 
 func (h *FleetHandler) ListRoutes(w http.ResponseWriter, r *http.Request) {
 	limit, offset := parseLimitOffset(r)
+	companyID := r.URL.Query().Get("company_id")
 
 	resp, err := h.fleetClient.ListRoutes(r.Context(), &pb.ListRoutesRequest{
-		Limit:  limit,
-		Offset: offset,
+		Limit:     limit,
+		Offset:    offset,
+		CompanyId: companyID,
 	})
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
@@ -133,6 +139,11 @@ func (h *FleetHandler) CreateSchedule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	companyID, _ := r.Context().Value(middleware.CompanyIDKey).(string)
+	if companyID == "00000000-0000-0000-0000-000000000000" {
+		companyID = ""
+	}
+
 	resp, err := h.fleetClient.CreateSchedule(r.Context(), &pb.CreateScheduleRequest{
 		RouteId:       req.RouteId,
 		BusId:         req.BusId,
@@ -140,8 +151,13 @@ func (h *FleetHandler) CreateSchedule(w http.ResponseWriter, r *http.Request) {
 		ArrivalTime:   req.ArrivalTime,
 		Price:         req.Price,
 		Status:        req.Status,
+		CompanyId:     companyID,
 	})
 	if err != nil {
+		if status.Code(err) == codes.PermissionDenied {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": status.Convert(err).Message()})
+			return
+		}
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
@@ -151,10 +167,12 @@ func (h *FleetHandler) CreateSchedule(w http.ResponseWriter, r *http.Request) {
 
 func (h *FleetHandler) ListSchedules(w http.ResponseWriter, r *http.Request) {
 	limit, offset := parseLimitOffset(r)
+	companyID := r.URL.Query().Get("company_id")
 
 	resp, err := h.fleetClient.ListSchedules(r.Context(), &pb.ListSchedulesRequest{
-		Limit:  limit,
-		Offset: offset,
+		Limit:     limit,
+		Offset:    offset,
+		CompanyId: companyID,
 	})
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
@@ -210,7 +228,11 @@ func (h *FleetHandler) ListBusSeats(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *FleetHandler) GetMetrics(w http.ResponseWriter, r *http.Request) {
+	role, _ := r.Context().Value(middleware.RoleKey).(string)
 	companyID, _ := r.Context().Value(middleware.CompanyIDKey).(string)
+	if role == "ROLE_SUPER_ADMIN" || companyID == "00000000-0000-0000-0000-000000000000" {
+		companyID = ""
+	}
 
 	resp, err := h.fleetClient.GetMetrics(r.Context(), &pb.GetMetricsRequest{
 		CompanyId: companyID,

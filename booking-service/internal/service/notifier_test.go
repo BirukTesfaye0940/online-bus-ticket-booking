@@ -116,11 +116,11 @@ func TestProxyBooking_EnqueuesSMSReceiptAndReminder(t *testing.T) {
 			return &domain.Booking{ID: "b-proxy", ScheduleID: scheduleID, SeatNumber: seatNumber, Status: status, Price: price, PassengerName: passengerName, PassengerPhone: passengerPhone}, nil
 		},
 	}
-	fleet := &fakeFleetClient{sched: &fleetpb.ScheduleResponse{Id: "s-1", Price: 750, DepartureTime: "2026-12-30T08:00:00Z"}}
+	fleet := &fakeFleetClient{sched: &fleetpb.ScheduleResponse{Id: "s-1", Price: 750, DepartureTime: "2026-12-30T08:00:00Z", CompanyId: "c-1"}}
 	notif := &fakeNotifClient{}
 
 	svc := WithNotifications(NewBookingService(repo, &fakeRedisLock{acquireResult: true}, &fakePaymentClient{}, fleet), nil, notif, zap.NewNop())
-	_, err := svc.ProxyBooking(context.Background(), "s-1", "c-1", "B1", "Abebe", "+251911000000", "staff-1", 750)
+	_, err := svc.ProxyBooking(context.Background(), "s-1", "c-1", "B1", "Abebe", "+251911000000", "staff-1", 750, "ROLE_STAFF")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

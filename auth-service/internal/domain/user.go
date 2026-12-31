@@ -10,6 +10,7 @@ import (
 
 var (
 	ErrUserNotFound            = errors.New("user not found")
+	ErrCompanyNotFound         = errors.New("company not found")
 	ErrInvalidVerificationCode = errors.New("invalid verification code")
 	ErrVerificationCodeExpired = errors.New("verification code expired")
 	ErrTooManyAttempts         = errors.New("too many verification attempts")
@@ -48,6 +49,20 @@ type VerificationCode struct {
 	CreatedAt time.Time
 }
 
+type Company struct {
+	ID        uuid.UUID
+	Name      string
+	Code      string
+	Status    string
+	CreatedAt time.Time
+}
+
+type CompanyRepository interface {
+	CreateCompany(ctx context.Context, name, code string) (*Company, error)
+	GetCompanyByID(ctx context.Context, id uuid.UUID) (*Company, error)
+	ListCompanies(ctx context.Context) ([]*Company, error)
+}
+
 type UserRepository interface {
 	CreateUser(ctx context.Context, user *User) (*User, error)
 	GetUserByEmail(ctx context.Context, email string) (*User, error)
@@ -55,6 +70,7 @@ type UserRepository interface {
 	UpdateUser(ctx context.Context, user *User) (*User, error)
 	DeleteUser(ctx context.Context, id uuid.UUID) error
 	SetEmailVerified(ctx context.Context, id uuid.UUID, verified bool) (*User, error)
+	ListStaff(ctx context.Context, companyID uuid.UUID) ([]*User, error)
 }
 
 type VerificationRepository interface {
@@ -72,4 +88,7 @@ type AuthService interface {
 	GetUser(ctx context.Context, userID uuid.UUID) (*User, error)
 	VerifyEmail(ctx context.Context, email, code string) (*User, error)
 	ResendVerification(ctx context.Context, email string) (bool, string, error)
+	CreateCompany(ctx context.Context, name, code string) (*Company, error)
+	ListCompanies(ctx context.Context) ([]*Company, error)
+	ListStaff(ctx context.Context, companyID uuid.UUID) ([]*User, error)
 }

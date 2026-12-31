@@ -52,11 +52,16 @@ func (h *AuthHandler) ValidateToken(ctx context.Context, req *pb.ValidateTokenRe
 		return &pb.ValidateTokenResponse{Valid: false}, nil
 	}
 
+	cid := ""
+	if companyID != uuid.Nil {
+		cid = companyID.String()
+	}
+
 	return &pb.ValidateTokenResponse{
 		Valid:     true,
 		UserId:    userID.String(),
 		Role:      pb.Role(pb.Role_value[string(role)]),
-		CompanyId: companyID.String(),
+		CompanyId: cid,
 	}, nil
 }
 
@@ -107,14 +112,68 @@ func (h *AuthHandler) ResendVerification(ctx context.Context, req *pb.ResendVeri
 	return &pb.ResendVerificationResponse{Sent: sent, Message: msg}, nil
 }
 
+func (h *AuthHandler) CreateCompany(ctx context.Context, req *pb.CreateCompanyRequest) (*pb.CreateCompanyResponse, error) {
+	company, err := h.authService.CreateCompany(ctx, req.Name, req.Code)
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "failed to create company: %v", err)
+	}
+	return &pb.CreateCompanyResponse{Company: toProtoCompany(company)}, nil
+}
+
+func (h *AuthHandler) ListCompanies(ctx context.Context, _ *pb.ListCompaniesRequest) (*pb.ListCompaniesResponse, error) {
+	companies, err := h.authService.ListCompanies(ctx)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "failed to list companies: %v", err)
+	}
+	out := make([]*pb.Company, 0, len(companies))
+	for _, c := range companies {
+		out = append(out, toProtoCompany(c))
+	}
+	return &pb.ListCompaniesResponse{Companies: out}, nil
+}
+
+func (h *AuthHandler) ListStaff(ctx context.Context, req *pb.ListStaffRequest) (*pb.ListStaffResponse, error) {
+	var companyID uuid.UUID
+	if req.CompanyId != "" {
+		parsed, err := uuid.Parse(req.CompanyId)
+		if err != nil {
+			return nil, status.Error(codes.InvalidArgument, "invalid company_id")
+		}
+		companyID = parsed
+	}
+	staff, err := h.authService.ListStaff(ctx, companyID)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "failed to list staff: %v", err)
+	}
+	out := make([]*pb.User, 0, len(staff))
+	for _, s := range staff {
+		out = append(out, toProtoUser(s))
+	}
+	return &pb.ListStaffResponse{Staff: out}, nil
+}
+
+func toProtoCompany(c *domain.Company) *pb.Company {
+	return &pb.Company{
+		Id:        c.ID.String(),
+		Name:      c.Name,
+		Code:      c.Code,
+		Status:    c.Status,
+		CreatedAt: c.CreatedAt.String(),
+	}
+}
+
 func toProtoUser(u *domain.User) *pb.User {
+	cid := ""
+	if u.CompanyID != uuid.Nil {
+		cid = u.CompanyID.String()
+	}
 	return &pb.User{
 		Id:            u.ID.String(),
 		Email:         u.Email,
 		FullName:      u.FullName,
 		PhoneNumber:   u.PhoneNumber,
 		Role:          pb.Role(pb.Role_value[string(u.Role)]),
-		CompanyId:     u.CompanyID.String(),
+		CompanyId:     cid,
 		CreatedAt:     u.CreatedAt.String(),
 		UpdatedAt:     u.UpdatedAt.String(),
 		EmailVerified: u.EmailVerified,

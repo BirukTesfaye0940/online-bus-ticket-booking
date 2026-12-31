@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sort"
+	"strings"
 	"time"
 
 	"github.com/biruk/bus-ticket/booking-service/internal/domain"
@@ -12,8 +14,11 @@ import (
 	notifpb "github.com/biruk/bus-ticket/booking-service/internal/proto/notification"
 	"github.com/biruk/bus-ticket/booking-service/internal/repository"
 	pb "github.com/biruk/bus-ticket/booking-service/proto"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
+
+const maxSeatsPerBatch = 6
 
 type bookingService struct {
 	repo          domain.BookingRepository
@@ -56,7 +61,10 @@ func (s *bookingService) InitiateBooking(ctx context.Context, userID, scheduleID
 
 	officialPrice := sched.Price
 	if price != 0 && price != officialPrice {
-		return nil, "", fmt.Errorf("price mismatch: provided %.2f, official %.2f", price, officialPrice)
+		return nil, "", fmt.Errorf("%w: provided %.2f, official %.2f", domain.ErrPriceMismatch, price, officialPrice)
+	}
+	if companyID == "" && sched.CompanyId != "" {
+		companyID = sched.CompanyId
 	}
 
 	lockKey := fmt.Sprintf("seat_lock:%s:%s", scheduleID, seatNumber)
@@ -67,13 +75,16 @@ func (s *bookingService) InitiateBooking(ctx context.Context, userID, scheduleID
 		return nil, "", fmt.Errorf("system error acquiring lock: %w", err)
 	}
 	if !locked {
-		return nil, "", fmt.Errorf("seat already locked or taken by another user")
+		return nil, "", domain.ErrSeatTaken
 	}
 
 	// 3. Insert PENDING booking to Postgres safely (No passenger name for self-service init)
 	booking, err := s.repo.CreateBooking(ctx, userID, scheduleID, companyID, seatNumber, "PENDING", officialPrice, "", "", "")
 	if err != nil {
 		_ = s.redisLock.ReleaseLock(ctx, lockKey)
+		if strings.Contains(err.Error(), "duplicate key") || strings.Contains(err.Error(), "23505") {
+			return nil, "", domain.ErrSeatTaken
+		}
 		return nil, "", fmt.Errorf("failed to record pending database entry: %w", err)
 	}
 
@@ -94,6 +105,97 @@ func (s *bookingService) InitiateBooking(ctx context.Context, userID, scheduleID
 	return booking, payRes.ClientSecret, nil
 }
 
+func (s *bookingService) InitiateBatchBooking(ctx context.Context, userID, scheduleID, companyID string, seatNumbers []string, price float64) (*domain.BatchBookingResult, error) {
+	seen := make(map[string]struct{}, len(seatNumbers))
+	normalized := make([]string, 0, len(seatNumbers))
+	for _, raw := range seatNumbers {
+		seat := strings.ToUpper(strings.TrimSpace(raw))
+		if seat == "" {
+			continue
+		}
+		if _, ok := seen[seat]; !ok {
+			seen[seat] = struct{}{}
+			normalized = append(normalized, seat)
+		}
+	}
+	if len(normalized) == 0 || len(normalized) > maxSeatsPerBatch {
+		return nil, fmt.Errorf("%w: select between 1 and %d seats", domain.ErrInvalidSeatSelection, maxSeatsPerBatch)
+	}
+	sort.Strings(normalized) // Prevent distributed lock deadlocks across concurrent requests.
+
+	sched, err := s.fleetClient.GetSchedule(ctx, &fleetpb.GetScheduleRequest{Id: scheduleID})
+	if err != nil {
+		return nil, fmt.Errorf("failed to verify schedule price: %w", err)
+	}
+
+	officialPrice := sched.Price
+	if price != 0 && price != officialPrice && price != officialPrice*float64(len(normalized)) {
+		return nil, fmt.Errorf("%w: provided %.2f, official %.2f", domain.ErrPriceMismatch, price, officialPrice)
+	}
+	if companyID == "" && sched.CompanyId != "" {
+		companyID = sched.CompanyId
+	}
+
+	acquiredLocks := make([]string, 0, len(normalized))
+	releaseAllLocks := func() {
+		for _, k := range acquiredLocks {
+			_ = s.redisLock.ReleaseLock(context.Background(), k)
+		}
+	}
+
+	for _, seat := range normalized {
+		lockKey := fmt.Sprintf("seat_lock:%s:%s", scheduleID, seat)
+		locked, err := s.redisLock.AcquireLock(ctx, lockKey, 10*time.Minute)
+		if err != nil {
+			releaseAllLocks()
+			return nil, fmt.Errorf("system error acquiring lock: %w", err)
+		}
+		if !locked {
+			releaseAllLocks()
+			return nil, fmt.Errorf("%w: seat %s is already locked or booked", domain.ErrSeatTaken, seat)
+		}
+		acquiredLocks = append(acquiredLocks, lockKey)
+	}
+
+	groupID := uuid.New().String()
+	bookings := make([]*domain.Booking, 0, len(normalized))
+	for _, seat := range normalized {
+		b, err := s.repo.CreateBookingWithGroup(ctx, userID, scheduleID, companyID, seat, "PENDING", officialPrice, "", "", "", groupID)
+		if err != nil {
+			for _, created := range bookings {
+				_, _ = s.repo.UpdateBookingStatus(context.Background(), created.ID, "FAILED")
+			}
+			releaseAllLocks()
+			if strings.Contains(err.Error(), "duplicate key") || strings.Contains(err.Error(), "23505") {
+				return nil, fmt.Errorf("%w: seat %s is already booked", domain.ErrSeatTaken, seat)
+			}
+			return nil, fmt.Errorf("failed to record pending booking: %w", err)
+		}
+		bookings = append(bookings, b)
+	}
+
+	totalPrice := officialPrice * float64(len(bookings))
+	payRes, err := s.paymentClient.CreatePaymentIntent(ctx, &pb.CreatePaymentIntentRequest{
+		UserId:    userID,
+		BookingId: groupID,
+		Amount:    totalPrice,
+	})
+	if err != nil {
+		for _, created := range bookings {
+			_, _ = s.repo.UpdateBookingStatus(context.Background(), created.ID, "FAILED")
+		}
+		releaseAllLocks()
+		return nil, fmt.Errorf("payment intent failed upstream: %v", err)
+	}
+
+	return &domain.BatchBookingResult{
+		GroupID:      groupID,
+		Bookings:     bookings,
+		TotalPrice:   totalPrice,
+		ClientSecret: payRes.ClientSecret,
+	}, nil
+}
+
 func (s *bookingService) GetBooking(ctx context.Context, bookingID string) (*domain.Booking, error) {
 	return s.repo.GetBooking(ctx, bookingID)
 }
@@ -112,6 +214,13 @@ func (s *bookingService) ConfirmBooking(ctx context.Context, bookingID, userID s
 	// Guarded update matched 0 rows; inspect current state for idempotency / conflict handling.
 	existing, getErr := s.repo.GetBooking(ctx, bookingID)
 	if getErr != nil {
+		if errors.Is(getErr, domain.ErrBookingNotFound) {
+			// Check if bookingID is a batch group_id from a multi-seat PaymentIntent.
+			groupBookings, grpErr := s.repo.GetBookingsByGroupID(ctx, bookingID)
+			if grpErr == nil && len(groupBookings) > 0 {
+				return s.confirmGroupBookings(ctx, groupBookings)
+			}
+		}
 		return nil, getErr
 	}
 
@@ -125,7 +234,47 @@ func (s *bookingService) ConfirmBooking(ctx context.Context, bookingID, userID s
 	}
 }
 
-func (s *bookingService) BoardPassenger(ctx context.Context, bookingID, staffID string) (*domain.Booking, error) {
+func (s *bookingService) confirmGroupBookings(ctx context.Context, group []*domain.Booking) (*domain.Booking, error) {
+	var first *domain.Booking
+	for _, item := range group {
+		b, err := s.repo.ConfirmBooking(ctx, item.ID)
+		if err == nil {
+			s.notifyBookingConfirmed(ctx, b)
+			if first == nil {
+				first = b
+			}
+			continue
+		}
+		if !errors.Is(err, domain.ErrBookingTransitionFailed) {
+			return nil, err
+		}
+		existing, getErr := s.repo.GetBooking(ctx, item.ID)
+		if getErr != nil {
+			return nil, getErr
+		}
+		switch existing.Status {
+		case "CONFIRMED", "BOARDED":
+			if first == nil {
+				first = existing
+			}
+		default:
+			return nil, fmt.Errorf("%w: %s", domain.ErrBookingNotConfirmable, existing.Status)
+		}
+	}
+	return first, nil
+}
+
+func (s *bookingService) BoardPassenger(ctx context.Context, bookingID, staffID, callerCompanyID, role string) (*domain.Booking, error) {
+	if role == "ROLE_STAFF" || role == "ROLE_BUS_WORKER_ADMIN" {
+		existing, err := s.repo.GetBooking(ctx, bookingID)
+		if err != nil {
+			return nil, err
+		}
+		if callerCompanyID == "" || existing.CompanyID == "" || existing.CompanyID != callerCompanyID {
+			return nil, domain.ErrForbidden
+		}
+	}
+
 	b, err := s.repo.BoardPassenger(ctx, bookingID, staffID)
 	if err != nil {
 		if errors.Is(err, domain.ErrBookingTransitionFailed) {
@@ -140,13 +289,22 @@ func (s *bookingService) BoardPassenger(ctx context.Context, bookingID, staffID 
 	return b, nil
 }
 
-func (s *bookingService) ProxyBooking(ctx context.Context, scheduleID, companyID, seatNumber, passengerName, passengerPhone, staffID string, price float64) (*domain.Booking, error) {
-	// 1. Price Integrity: Fetch real price from Fleet Service
+func (s *bookingService) ProxyBooking(ctx context.Context, scheduleID, companyID, seatNumber, passengerName, passengerPhone, staffID string, price float64, role string) (*domain.Booking, error) {
+	// 1. Price Integrity & Ownership: Fetch real schedule from Fleet Service
 	sched, err := s.fleetClient.GetSchedule(ctx, &fleetpb.GetScheduleRequest{Id: scheduleID})
 	if err != nil {
 		return nil, fmt.Errorf("failed to verify schedule price: %w", err)
 	}
-	
+
+	if role == "ROLE_STAFF" || role == "ROLE_BUS_WORKER_ADMIN" {
+		if companyID == "" || sched.CompanyId == "" || sched.CompanyId != companyID {
+			return nil, domain.ErrForbidden
+		}
+	}
+	if sched.CompanyId != "" {
+		companyID = sched.CompanyId
+	}
+
 	// Enforce Price Integrity
 	officialPrice := sched.Price
 	if price != officialPrice {
@@ -216,9 +374,13 @@ func (s *bookingService) ExpireStalePendingBookings(ctx context.Context, olderTh
 
 		// Cancel the Stripe PaymentIntent best-effort with a short timeout.
 		if s.paymentClient != nil {
+			intentRef := b.ID
+			if b.GroupID != "" {
+				intentRef = b.GroupID
+			}
 			payCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
 			_, _ = s.paymentClient.CancelPaymentIntent(payCtx, &pb.CancelPaymentIntentRequest{
-				BookingId: b.ID,
+				BookingId: intentRef,
 			})
 			cancel()
 		}
@@ -244,8 +406,21 @@ func (s *bookingService) ListUserBookings(ctx context.Context, userID string, li
 	return s.repo.ListUserBookings(ctx, userID, limit, offset)
 }
 
-func (s *bookingService) GetBoardingManifest(ctx context.Context, scheduleID string) ([]*domain.Booking, error) {
+func (s *bookingService) GetBoardingManifest(ctx context.Context, scheduleID, callerCompanyID, role string) ([]*domain.Booking, error) {
+	if role == "ROLE_STAFF" || role == "ROLE_BUS_WORKER_ADMIN" {
+		sched, err := s.fleetClient.GetSchedule(ctx, &fleetpb.GetScheduleRequest{Id: scheduleID})
+		if err != nil {
+			return nil, fmt.Errorf("failed to verify schedule ownership: %w", err)
+		}
+		if callerCompanyID == "" || sched.CompanyId == "" || sched.CompanyId != callerCompanyID {
+			return nil, domain.ErrForbidden
+		}
+	}
 	return s.repo.GetBoardingManifest(ctx, scheduleID)
+}
+
+func (s *bookingService) ListTakenSeats(ctx context.Context, scheduleID string) ([]string, error) {
+	return s.repo.ListTakenSeats(ctx, scheduleID)
 }
 
 func (s *bookingService) GetMetrics(ctx context.Context, companyID string) (*domain.BookingMetrics, error) {

@@ -126,8 +126,10 @@ func isExpiredOrCancelledBookingErr(err error) bool {
 }
 
 func (s *paymentService) HandleWebhook(ctx context.Context, payload []byte, signature string) error {
-	// 1. Verify Signature
-	event, err := webhook.ConstructEvent(payload, signature, s.webhookSecret)
+	// 1. Verify Signature (ignore Stripe CLI / account API version differences)
+	event, err := webhook.ConstructEventWithOptions(payload, signature, s.webhookSecret, webhook.ConstructEventOptions{
+		IgnoreAPIVersionMismatch: true,
+	})
 	if err != nil {
 		return fmt.Errorf("bad signature: %w", err)
 	}

@@ -39,6 +39,7 @@ type Schedule struct {
 	Status        string
 	CreatedAt     pgtype.Timestamptz
 	UpdatedAt     pgtype.Timestamptz
+	CompanyID     pgtype.UUID
 }
 
 type SeatLayout struct {

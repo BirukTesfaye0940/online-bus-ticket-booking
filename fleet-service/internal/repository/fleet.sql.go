@@ -86,10 +86,10 @@ func (q *Queries) CreateRoute(ctx context.Context, arg CreateRouteParams) (Route
 
 const createSchedule = `-- name: CreateSchedule :one
 INSERT INTO schedules (
-    route_id, bus_id, departure_time, arrival_time, price, status
+    route_id, bus_id, departure_time, arrival_time, price, status, company_id
 ) VALUES (
-    $1, $2, $3, $4, $5, $6
-) RETURNING id, route_id, bus_id, departure_time, arrival_time, price, status, created_at, updated_at
+    $1, $2, $3, $4, $5, $6, $7
+) RETURNING id, route_id, bus_id, departure_time, arrival_time, price, status, created_at, updated_at, company_id
 `
 
 type CreateScheduleParams struct {
@@ -99,6 +99,7 @@ type CreateScheduleParams struct {
 	ArrivalTime   pgtype.Timestamptz
 	Price         pgtype.Numeric
 	Status        string
+	CompanyID     pgtype.UUID
 }
 
 func (q *Queries) CreateSchedule(ctx context.Context, arg CreateScheduleParams) (Schedule, error) {
@@ -109,6 +110,7 @@ func (q *Queries) CreateSchedule(ctx context.Context, arg CreateScheduleParams) 
 		arg.ArrivalTime,
 		arg.Price,
 		arg.Status,
+		arg.CompanyID,
 	)
 	var i Schedule
 	err := row.Scan(
@@ -121,6 +123,7 @@ func (q *Queries) CreateSchedule(ctx context.Context, arg CreateScheduleParams) 
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.CompanyID,
 	)
 	return i, err
 }
@@ -242,13 +245,32 @@ func (q *Queries) GetRoute(ctx context.Context, id pgtype.UUID) (Route, error) {
 }
 
 const getSchedule = `-- name: GetSchedule :one
-SELECT id, route_id, bus_id, departure_time, arrival_time, price, status, created_at, updated_at FROM schedules
-WHERE id = $1 LIMIT 1
+SELECT s.id, s.route_id, s.bus_id, s.departure_time, s.arrival_time, s.price, s.status,
+       COALESCE(s.company_id, b.company_id)::uuid AS company_id,
+       b.operator_name,
+       s.created_at, s.updated_at
+FROM schedules s
+JOIN buses b ON s.bus_id = b.id
+WHERE s.id = $1 LIMIT 1
 `
 
-func (q *Queries) GetSchedule(ctx context.Context, id pgtype.UUID) (Schedule, error) {
+type GetScheduleRow struct {
+	ID            pgtype.UUID
+	RouteID       pgtype.UUID
+	BusID         pgtype.UUID
+	DepartureTime pgtype.Timestamptz
+	ArrivalTime   pgtype.Timestamptz
+	Price         pgtype.Numeric
+	Status        string
+	CompanyID     pgtype.UUID
+	OperatorName  string
+	CreatedAt     pgtype.Timestamptz
+	UpdatedAt     pgtype.Timestamptz
+}
+
+func (q *Queries) GetSchedule(ctx context.Context, id pgtype.UUID) (GetScheduleRow, error) {
 	row := q.db.QueryRow(ctx, getSchedule, id)
-	var i Schedule
+	var i GetScheduleRow
 	err := row.Scan(
 		&i.ID,
 		&i.RouteID,
@@ -257,6 +279,8 @@ func (q *Queries) GetSchedule(ctx context.Context, id pgtype.UUID) (Schedule, er
 		&i.ArrivalTime,
 		&i.Price,
 		&i.Status,
+		&i.CompanyID,
+		&i.OperatorName,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -334,6 +358,47 @@ func (q *Queries) ListBuses(ctx context.Context, arg ListBusesParams) ([]Bus, er
 	return items, nil
 }
 
+const listBusesByCompany = `-- name: ListBusesByCompany :many
+SELECT id, plate_number, operator_name, capacity, company_id, created_at, updated_at FROM buses
+WHERE company_id = $1
+ORDER BY created_at DESC
+LIMIT $2 OFFSET $3
+`
+
+type ListBusesByCompanyParams struct {
+	CompanyID pgtype.UUID
+	Limit     int32
+	Offset    int32
+}
+
+func (q *Queries) ListBusesByCompany(ctx context.Context, arg ListBusesByCompanyParams) ([]Bus, error) {
+	rows, err := q.db.Query(ctx, listBusesByCompany, arg.CompanyID, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Bus
+	for rows.Next() {
+		var i Bus
+		if err := rows.Scan(
+			&i.ID,
+			&i.PlateNumber,
+			&i.OperatorName,
+			&i.Capacity,
+			&i.CompanyID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRoutes = `-- name: ListRoutes :many
 SELECT id, origin, destination, distance_km, estimated_duration_mins, company_id, created_at, updated_at FROM routes
 ORDER BY created_at DESC
@@ -374,9 +439,56 @@ func (q *Queries) ListRoutes(ctx context.Context, arg ListRoutesParams) ([]Route
 	return items, nil
 }
 
+const listRoutesByCompany = `-- name: ListRoutesByCompany :many
+SELECT id, origin, destination, distance_km, estimated_duration_mins, company_id, created_at, updated_at FROM routes
+WHERE company_id = $1
+ORDER BY created_at DESC
+LIMIT $2 OFFSET $3
+`
+
+type ListRoutesByCompanyParams struct {
+	CompanyID pgtype.UUID
+	Limit     int32
+	Offset    int32
+}
+
+func (q *Queries) ListRoutesByCompany(ctx context.Context, arg ListRoutesByCompanyParams) ([]Route, error) {
+	rows, err := q.db.Query(ctx, listRoutesByCompany, arg.CompanyID, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Route
+	for rows.Next() {
+		var i Route
+		if err := rows.Scan(
+			&i.ID,
+			&i.Origin,
+			&i.Destination,
+			&i.DistanceKm,
+			&i.EstimatedDurationMins,
+			&i.CompanyID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSchedules = `-- name: ListSchedules :many
-SELECT id, route_id, bus_id, departure_time, arrival_time, price, status, created_at, updated_at FROM schedules
-ORDER BY departure_time ASC
+SELECT s.id, s.route_id, s.bus_id, s.departure_time, s.arrival_time, s.price, s.status,
+       COALESCE(s.company_id, b.company_id)::uuid AS company_id,
+       b.operator_name,
+       s.created_at, s.updated_at
+FROM schedules s
+JOIN buses b ON s.bus_id = b.id
+ORDER BY s.departure_time ASC
 LIMIT $1 OFFSET $2
 `
 
@@ -385,15 +497,29 @@ type ListSchedulesParams struct {
 	Offset int32
 }
 
-func (q *Queries) ListSchedules(ctx context.Context, arg ListSchedulesParams) ([]Schedule, error) {
+type ListSchedulesRow struct {
+	ID            pgtype.UUID
+	RouteID       pgtype.UUID
+	BusID         pgtype.UUID
+	DepartureTime pgtype.Timestamptz
+	ArrivalTime   pgtype.Timestamptz
+	Price         pgtype.Numeric
+	Status        string
+	CompanyID     pgtype.UUID
+	OperatorName  string
+	CreatedAt     pgtype.Timestamptz
+	UpdatedAt     pgtype.Timestamptz
+}
+
+func (q *Queries) ListSchedules(ctx context.Context, arg ListSchedulesParams) ([]ListSchedulesRow, error) {
 	rows, err := q.db.Query(ctx, listSchedules, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Schedule
+	var items []ListSchedulesRow
 	for rows.Next() {
-		var i Schedule
+		var i ListSchedulesRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.RouteID,
@@ -402,6 +528,72 @@ func (q *Queries) ListSchedules(ctx context.Context, arg ListSchedulesParams) ([
 			&i.ArrivalTime,
 			&i.Price,
 			&i.Status,
+			&i.CompanyID,
+			&i.OperatorName,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSchedulesByCompany = `-- name: ListSchedulesByCompany :many
+SELECT s.id, s.route_id, s.bus_id, s.departure_time, s.arrival_time, s.price, s.status,
+       COALESCE(s.company_id, b.company_id)::uuid AS company_id,
+       b.operator_name,
+       s.created_at, s.updated_at
+FROM schedules s
+JOIN buses b ON s.bus_id = b.id
+WHERE COALESCE(s.company_id, b.company_id) = $1
+ORDER BY s.departure_time ASC
+LIMIT $2 OFFSET $3
+`
+
+type ListSchedulesByCompanyParams struct {
+	CompanyID pgtype.UUID
+	Limit     int32
+	Offset    int32
+}
+
+type ListSchedulesByCompanyRow struct {
+	ID            pgtype.UUID
+	RouteID       pgtype.UUID
+	BusID         pgtype.UUID
+	DepartureTime pgtype.Timestamptz
+	ArrivalTime   pgtype.Timestamptz
+	Price         pgtype.Numeric
+	Status        string
+	CompanyID     pgtype.UUID
+	OperatorName  string
+	CreatedAt     pgtype.Timestamptz
+	UpdatedAt     pgtype.Timestamptz
+}
+
+func (q *Queries) ListSchedulesByCompany(ctx context.Context, arg ListSchedulesByCompanyParams) ([]ListSchedulesByCompanyRow, error) {
+	rows, err := q.db.Query(ctx, listSchedulesByCompany, arg.CompanyID, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSchedulesByCompanyRow
+	for rows.Next() {
+		var i ListSchedulesByCompanyRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.RouteID,
+			&i.BusID,
+			&i.DepartureTime,
+			&i.ArrivalTime,
+			&i.Price,
+			&i.Status,
+			&i.CompanyID,
+			&i.OperatorName,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {

@@ -21,6 +21,10 @@ func NewBookingRepository(q *Queries) domain.BookingRepository {
 }
 
 func (r *bookingRepository) CreateBooking(ctx context.Context, userID, scheduleID, companyID, seatNumber, status string, price float64, passengerName, passengerPhone, proxyBookedBy string) (*domain.Booking, error) {
+	return r.CreateBookingWithGroup(ctx, userID, scheduleID, companyID, seatNumber, status, price, passengerName, passengerPhone, proxyBookedBy, "")
+}
+
+func (r *bookingRepository) CreateBookingWithGroup(ctx context.Context, userID, scheduleID, companyID, seatNumber, status string, price float64, passengerName, passengerPhone, proxyBookedBy, groupID string) (*domain.Booking, error) {
 	numericPrice := pgtype.Numeric{}
 	_ = numericPrice.Scan(fmt.Sprintf("%f", price))
 
@@ -34,12 +38,25 @@ func (r *bookingRepository) CreateBooking(ctx context.Context, userID, scheduleI
 		PassengerName:  pgtype.Text{String: passengerName, Valid: passengerName != ""},
 		PassengerPhone: pgtype.Text{String: passengerPhone, Valid: passengerPhone != ""},
 		ProxyBookedBy:  r.stringToUUID(proxyBookedBy),
+		GroupID:        r.stringToUUID(groupID),
 	})
 	if err != nil {
 		return nil, err
 	}
 
 	return r.toDomainBooking(b), nil
+}
+
+func (r *bookingRepository) GetBookingsByGroupID(ctx context.Context, groupID string) ([]*domain.Booking, error) {
+	rows, err := r.queries.GetBookingsByGroupID(ctx, r.stringToUUID(groupID))
+	if err != nil {
+		return nil, err
+	}
+	res := make([]*domain.Booking, len(rows))
+	for i, b := range rows {
+		res[i] = r.toDomainBooking(b)
+	}
+	return res, nil
 }
 
 func (r *bookingRepository) GetBooking(ctx context.Context, bookingID string) (*domain.Booking, error) {
@@ -181,6 +198,10 @@ func (r *bookingRepository) GetMetrics(ctx context.Context, companyID string) (*
 	}, nil
 }
 
+func (r *bookingRepository) ListTakenSeats(ctx context.Context, scheduleID string) ([]string, error) {
+	return r.queries.ListTakenSeats(ctx, r.stringToUUID(scheduleID))
+}
+
 func (r *bookingRepository) toDomainBooking(b Booking) *domain.Booking {
 	p, _ := b.Price.Float64Value()
 	return &domain.Booking{
@@ -188,6 +209,7 @@ func (r *bookingRepository) toDomainBooking(b Booking) *domain.Booking {
 		UserID:         r.uuidToString(b.UserID),
 		ScheduleID:     r.uuidToString(b.ScheduleID),
 		CompanyID:      r.uuidToString(b.CompanyID),
+		GroupID:        r.uuidToString(b.GroupID),
 		SeatNumber:     b.SeatNumber,
 		Status:         b.Status,
 		Price:          p.Float64,

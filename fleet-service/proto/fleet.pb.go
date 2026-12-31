@@ -2,7 +2,7 @@
 // versions:
 // 	protoc-gen-go v1.36.11
 // 	protoc        v7.34.1
-// source: proto/fleet.proto
+// source: fleet.proto
 
 package proto
 
@@ -30,7 +30,7 @@ type GetScheduleRequest struct {
 
 func (x *GetScheduleRequest) Reset() {
 	*x = GetScheduleRequest{}
-	mi := &file_proto_fleet_proto_msgTypes[0]
+	mi := &file_fleet_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42,7 +42,7 @@ func (x *GetScheduleRequest) String() string {
 func (*GetScheduleRequest) ProtoMessage() {}
 
 func (x *GetScheduleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_fleet_proto_msgTypes[0]
+	mi := &file_fleet_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -55,7 +55,7 @@ func (x *GetScheduleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetScheduleRequest.ProtoReflect.Descriptor instead.
 func (*GetScheduleRequest) Descriptor() ([]byte, []int) {
-	return file_proto_fleet_proto_rawDescGZIP(), []int{0}
+	return file_fleet_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *GetScheduleRequest) GetId() string {
@@ -74,7 +74,7 @@ type GetMetricsRequest struct {
 
 func (x *GetMetricsRequest) Reset() {
 	*x = GetMetricsRequest{}
-	mi := &file_proto_fleet_proto_msgTypes[1]
+	mi := &file_fleet_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -86,7 +86,7 @@ func (x *GetMetricsRequest) String() string {
 func (*GetMetricsRequest) ProtoMessage() {}
 
 func (x *GetMetricsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_fleet_proto_msgTypes[1]
+	mi := &file_fleet_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -99,7 +99,7 @@ func (x *GetMetricsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMetricsRequest.ProtoReflect.Descriptor instead.
 func (*GetMetricsRequest) Descriptor() ([]byte, []int) {
-	return file_proto_fleet_proto_rawDescGZIP(), []int{1}
+	return file_fleet_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *GetMetricsRequest) GetCompanyId() string {
@@ -120,7 +120,7 @@ type FleetMetricsResponse struct {
 
 func (x *FleetMetricsResponse) Reset() {
 	*x = FleetMetricsResponse{}
-	mi := &file_proto_fleet_proto_msgTypes[2]
+	mi := &file_fleet_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -132,7 +132,7 @@ func (x *FleetMetricsResponse) String() string {
 func (*FleetMetricsResponse) ProtoMessage() {}
 
 func (x *FleetMetricsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_fleet_proto_msgTypes[2]
+	mi := &file_fleet_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -145,7 +145,7 @@ func (x *FleetMetricsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FleetMetricsResponse.ProtoReflect.Descriptor instead.
 func (*FleetMetricsResponse) Descriptor() ([]byte, []int) {
-	return file_proto_fleet_proto_rawDescGZIP(), []int{2}
+	return file_fleet_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *FleetMetricsResponse) GetTotalBuses() int32 {
@@ -182,7 +182,7 @@ type BusResponse struct {
 
 func (x *BusResponse) Reset() {
 	*x = BusResponse{}
-	mi := &file_proto_fleet_proto_msgTypes[3]
+	mi := &file_fleet_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -194,7 +194,7 @@ func (x *BusResponse) String() string {
 func (*BusResponse) ProtoMessage() {}
 
 func (x *BusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_fleet_proto_msgTypes[3]
+	mi := &file_fleet_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -207,7 +207,7 @@ func (x *BusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BusResponse.ProtoReflect.Descriptor instead.
 func (*BusResponse) Descriptor() ([]byte, []int) {
-	return file_proto_fleet_proto_rawDescGZIP(), []int{3}
+	return file_fleet_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *BusResponse) GetId() string {
@@ -257,7 +257,7 @@ type CreateBusRequest struct {
 
 func (x *CreateBusRequest) Reset() {
 	*x = CreateBusRequest{}
-	mi := &file_proto_fleet_proto_msgTypes[4]
+	mi := &file_fleet_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -269,7 +269,7 @@ func (x *CreateBusRequest) String() string {
 func (*CreateBusRequest) ProtoMessage() {}
 
 func (x *CreateBusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_fleet_proto_msgTypes[4]
+	mi := &file_fleet_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -282,7 +282,7 @@ func (x *CreateBusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateBusRequest.ProtoReflect.Descriptor instead.
 func (*CreateBusRequest) Descriptor() ([]byte, []int) {
-	return file_proto_fleet_proto_rawDescGZIP(), []int{4}
+	return file_fleet_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *CreateBusRequest) GetPlateNumber() string {
@@ -317,13 +317,14 @@ type ListBusesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Limit         int32                  `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
 	Offset        int32                  `protobuf:"varint,2,opt,name=offset,proto3" json:"offset,omitempty"`
+	CompanyId     string                 `protobuf:"bytes,3,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListBusesRequest) Reset() {
 	*x = ListBusesRequest{}
-	mi := &file_proto_fleet_proto_msgTypes[5]
+	mi := &file_fleet_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -335,7 +336,7 @@ func (x *ListBusesRequest) String() string {
 func (*ListBusesRequest) ProtoMessage() {}
 
 func (x *ListBusesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_fleet_proto_msgTypes[5]
+	mi := &file_fleet_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -348,7 +349,7 @@ func (x *ListBusesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBusesRequest.ProtoReflect.Descriptor instead.
 func (*ListBusesRequest) Descriptor() ([]byte, []int) {
-	return file_proto_fleet_proto_rawDescGZIP(), []int{5}
+	return file_fleet_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ListBusesRequest) GetLimit() int32 {
@@ -365,6 +366,13 @@ func (x *ListBusesRequest) GetOffset() int32 {
 	return 0
 }
 
+func (x *ListBusesRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
 type ListBusesResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Buses         []*BusResponse         `protobuf:"bytes,1,rep,name=buses,proto3" json:"buses,omitempty"`
@@ -374,7 +382,7 @@ type ListBusesResponse struct {
 
 func (x *ListBusesResponse) Reset() {
 	*x = ListBusesResponse{}
-	mi := &file_proto_fleet_proto_msgTypes[6]
+	mi := &file_fleet_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -386,7 +394,7 @@ func (x *ListBusesResponse) String() string {
 func (*ListBusesResponse) ProtoMessage() {}
 
 func (x *ListBusesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_fleet_proto_msgTypes[6]
+	mi := &file_fleet_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -399,7 +407,7 @@ func (x *ListBusesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBusesResponse.ProtoReflect.Descriptor instead.
 func (*ListBusesResponse) Descriptor() ([]byte, []int) {
-	return file_proto_fleet_proto_rawDescGZIP(), []int{6}
+	return file_fleet_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ListBusesResponse) GetBuses() []*BusResponse {
@@ -423,7 +431,7 @@ type RouteResponse struct {
 
 func (x *RouteResponse) Reset() {
 	*x = RouteResponse{}
-	mi := &file_proto_fleet_proto_msgTypes[7]
+	mi := &file_fleet_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -435,7 +443,7 @@ func (x *RouteResponse) String() string {
 func (*RouteResponse) ProtoMessage() {}
 
 func (x *RouteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_fleet_proto_msgTypes[7]
+	mi := &file_fleet_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -448,7 +456,7 @@ func (x *RouteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RouteResponse.ProtoReflect.Descriptor instead.
 func (*RouteResponse) Descriptor() ([]byte, []int) {
-	return file_proto_fleet_proto_rawDescGZIP(), []int{7}
+	return file_fleet_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *RouteResponse) GetId() string {
@@ -506,7 +514,7 @@ type CreateRouteRequest struct {
 
 func (x *CreateRouteRequest) Reset() {
 	*x = CreateRouteRequest{}
-	mi := &file_proto_fleet_proto_msgTypes[8]
+	mi := &file_fleet_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -518,7 +526,7 @@ func (x *CreateRouteRequest) String() string {
 func (*CreateRouteRequest) ProtoMessage() {}
 
 func (x *CreateRouteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_fleet_proto_msgTypes[8]
+	mi := &file_fleet_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -531,7 +539,7 @@ func (x *CreateRouteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateRouteRequest.ProtoReflect.Descriptor instead.
 func (*CreateRouteRequest) Descriptor() ([]byte, []int) {
-	return file_proto_fleet_proto_rawDescGZIP(), []int{8}
+	return file_fleet_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *CreateRouteRequest) GetOrigin() string {
@@ -573,13 +581,14 @@ type ListRoutesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Limit         int32                  `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
 	Offset        int32                  `protobuf:"varint,2,opt,name=offset,proto3" json:"offset,omitempty"`
+	CompanyId     string                 `protobuf:"bytes,3,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListRoutesRequest) Reset() {
 	*x = ListRoutesRequest{}
-	mi := &file_proto_fleet_proto_msgTypes[9]
+	mi := &file_fleet_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -591,7 +600,7 @@ func (x *ListRoutesRequest) String() string {
 func (*ListRoutesRequest) ProtoMessage() {}
 
 func (x *ListRoutesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_fleet_proto_msgTypes[9]
+	mi := &file_fleet_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -604,7 +613,7 @@ func (x *ListRoutesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRoutesRequest.ProtoReflect.Descriptor instead.
 func (*ListRoutesRequest) Descriptor() ([]byte, []int) {
-	return file_proto_fleet_proto_rawDescGZIP(), []int{9}
+	return file_fleet_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ListRoutesRequest) GetLimit() int32 {
@@ -621,6 +630,13 @@ func (x *ListRoutesRequest) GetOffset() int32 {
 	return 0
 }
 
+func (x *ListRoutesRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
 type ListRoutesResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Routes        []*RouteResponse       `protobuf:"bytes,1,rep,name=routes,proto3" json:"routes,omitempty"`
@@ -630,7 +646,7 @@ type ListRoutesResponse struct {
 
 func (x *ListRoutesResponse) Reset() {
 	*x = ListRoutesResponse{}
-	mi := &file_proto_fleet_proto_msgTypes[10]
+	mi := &file_fleet_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -642,7 +658,7 @@ func (x *ListRoutesResponse) String() string {
 func (*ListRoutesResponse) ProtoMessage() {}
 
 func (x *ListRoutesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_fleet_proto_msgTypes[10]
+	mi := &file_fleet_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -655,7 +671,7 @@ func (x *ListRoutesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRoutesResponse.ProtoReflect.Descriptor instead.
 func (*ListRoutesResponse) Descriptor() ([]byte, []int) {
-	return file_proto_fleet_proto_rawDescGZIP(), []int{10}
+	return file_fleet_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ListRoutesResponse) GetRoutes() []*RouteResponse {
@@ -674,13 +690,15 @@ type ScheduleResponse struct {
 	ArrivalTime   string                 `protobuf:"bytes,5,opt,name=arrival_time,json=arrivalTime,proto3" json:"arrival_time,omitempty"`
 	Price         float64                `protobuf:"fixed64,6,opt,name=price,proto3" json:"price,omitempty"`
 	Status        string                 `protobuf:"bytes,7,opt,name=status,proto3" json:"status,omitempty"`
+	CompanyId     string                 `protobuf:"bytes,8,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
+	OperatorName  string                 `protobuf:"bytes,9,opt,name=operator_name,json=operatorName,proto3" json:"operator_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ScheduleResponse) Reset() {
 	*x = ScheduleResponse{}
-	mi := &file_proto_fleet_proto_msgTypes[11]
+	mi := &file_fleet_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -692,7 +710,7 @@ func (x *ScheduleResponse) String() string {
 func (*ScheduleResponse) ProtoMessage() {}
 
 func (x *ScheduleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_fleet_proto_msgTypes[11]
+	mi := &file_fleet_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -705,7 +723,7 @@ func (x *ScheduleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleResponse.ProtoReflect.Descriptor instead.
 func (*ScheduleResponse) Descriptor() ([]byte, []int) {
-	return file_proto_fleet_proto_rawDescGZIP(), []int{11}
+	return file_fleet_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ScheduleResponse) GetId() string {
@@ -757,6 +775,20 @@ func (x *ScheduleResponse) GetStatus() string {
 	return ""
 }
 
+func (x *ScheduleResponse) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
+func (x *ScheduleResponse) GetOperatorName() string {
+	if x != nil {
+		return x.OperatorName
+	}
+	return ""
+}
+
 type CreateScheduleRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	RouteId       string                 `protobuf:"bytes,1,opt,name=route_id,json=routeId,proto3" json:"route_id,omitempty"`
@@ -765,13 +797,14 @@ type CreateScheduleRequest struct {
 	ArrivalTime   string                 `protobuf:"bytes,4,opt,name=arrival_time,json=arrivalTime,proto3" json:"arrival_time,omitempty"`
 	Price         float64                `protobuf:"fixed64,5,opt,name=price,proto3" json:"price,omitempty"`
 	Status        string                 `protobuf:"bytes,6,opt,name=status,proto3" json:"status,omitempty"`
+	CompanyId     string                 `protobuf:"bytes,7,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CreateScheduleRequest) Reset() {
 	*x = CreateScheduleRequest{}
-	mi := &file_proto_fleet_proto_msgTypes[12]
+	mi := &file_fleet_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -783,7 +816,7 @@ func (x *CreateScheduleRequest) String() string {
 func (*CreateScheduleRequest) ProtoMessage() {}
 
 func (x *CreateScheduleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_fleet_proto_msgTypes[12]
+	mi := &file_fleet_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -796,7 +829,7 @@ func (x *CreateScheduleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateScheduleRequest.ProtoReflect.Descriptor instead.
 func (*CreateScheduleRequest) Descriptor() ([]byte, []int) {
-	return file_proto_fleet_proto_rawDescGZIP(), []int{12}
+	return file_fleet_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *CreateScheduleRequest) GetRouteId() string {
@@ -841,17 +874,25 @@ func (x *CreateScheduleRequest) GetStatus() string {
 	return ""
 }
 
+func (x *CreateScheduleRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
 type ListSchedulesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Limit         int32                  `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
 	Offset        int32                  `protobuf:"varint,2,opt,name=offset,proto3" json:"offset,omitempty"`
+	CompanyId     string                 `protobuf:"bytes,3,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListSchedulesRequest) Reset() {
 	*x = ListSchedulesRequest{}
-	mi := &file_proto_fleet_proto_msgTypes[13]
+	mi := &file_fleet_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -863,7 +904,7 @@ func (x *ListSchedulesRequest) String() string {
 func (*ListSchedulesRequest) ProtoMessage() {}
 
 func (x *ListSchedulesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_fleet_proto_msgTypes[13]
+	mi := &file_fleet_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -876,7 +917,7 @@ func (x *ListSchedulesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSchedulesRequest.ProtoReflect.Descriptor instead.
 func (*ListSchedulesRequest) Descriptor() ([]byte, []int) {
-	return file_proto_fleet_proto_rawDescGZIP(), []int{13}
+	return file_fleet_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ListSchedulesRequest) GetLimit() int32 {
@@ -893,6 +934,13 @@ func (x *ListSchedulesRequest) GetOffset() int32 {
 	return 0
 }
 
+func (x *ListSchedulesRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
 type ListSchedulesResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Schedules     []*ScheduleResponse    `protobuf:"bytes,1,rep,name=schedules,proto3" json:"schedules,omitempty"`
@@ -902,7 +950,7 @@ type ListSchedulesResponse struct {
 
 func (x *ListSchedulesResponse) Reset() {
 	*x = ListSchedulesResponse{}
-	mi := &file_proto_fleet_proto_msgTypes[14]
+	mi := &file_fleet_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -914,7 +962,7 @@ func (x *ListSchedulesResponse) String() string {
 func (*ListSchedulesResponse) ProtoMessage() {}
 
 func (x *ListSchedulesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_fleet_proto_msgTypes[14]
+	mi := &file_fleet_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -927,7 +975,7 @@ func (x *ListSchedulesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSchedulesResponse.ProtoReflect.Descriptor instead.
 func (*ListSchedulesResponse) Descriptor() ([]byte, []int) {
-	return file_proto_fleet_proto_rawDescGZIP(), []int{14}
+	return file_fleet_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ListSchedulesResponse) GetSchedules() []*ScheduleResponse {
@@ -950,7 +998,7 @@ type SeatLayoutResponse struct {
 
 func (x *SeatLayoutResponse) Reset() {
 	*x = SeatLayoutResponse{}
-	mi := &file_proto_fleet_proto_msgTypes[15]
+	mi := &file_fleet_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -962,7 +1010,7 @@ func (x *SeatLayoutResponse) String() string {
 func (*SeatLayoutResponse) ProtoMessage() {}
 
 func (x *SeatLayoutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_fleet_proto_msgTypes[15]
+	mi := &file_fleet_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -975,7 +1023,7 @@ func (x *SeatLayoutResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SeatLayoutResponse.ProtoReflect.Descriptor instead.
 func (*SeatLayoutResponse) Descriptor() ([]byte, []int) {
-	return file_proto_fleet_proto_rawDescGZIP(), []int{15}
+	return file_fleet_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *SeatLayoutResponse) GetId() string {
@@ -1025,7 +1073,7 @@ type CreateSeatLayoutRequest struct {
 
 func (x *CreateSeatLayoutRequest) Reset() {
 	*x = CreateSeatLayoutRequest{}
-	mi := &file_proto_fleet_proto_msgTypes[16]
+	mi := &file_fleet_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1037,7 +1085,7 @@ func (x *CreateSeatLayoutRequest) String() string {
 func (*CreateSeatLayoutRequest) ProtoMessage() {}
 
 func (x *CreateSeatLayoutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_fleet_proto_msgTypes[16]
+	mi := &file_fleet_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1050,7 +1098,7 @@ func (x *CreateSeatLayoutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSeatLayoutRequest.ProtoReflect.Descriptor instead.
 func (*CreateSeatLayoutRequest) Descriptor() ([]byte, []int) {
-	return file_proto_fleet_proto_rawDescGZIP(), []int{16}
+	return file_fleet_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *CreateSeatLayoutRequest) GetBusId() string {
@@ -1090,7 +1138,7 @@ type ListBusSeatsRequest struct {
 
 func (x *ListBusSeatsRequest) Reset() {
 	*x = ListBusSeatsRequest{}
-	mi := &file_proto_fleet_proto_msgTypes[17]
+	mi := &file_fleet_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1102,7 +1150,7 @@ func (x *ListBusSeatsRequest) String() string {
 func (*ListBusSeatsRequest) ProtoMessage() {}
 
 func (x *ListBusSeatsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_fleet_proto_msgTypes[17]
+	mi := &file_fleet_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1115,7 +1163,7 @@ func (x *ListBusSeatsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBusSeatsRequest.ProtoReflect.Descriptor instead.
 func (*ListBusSeatsRequest) Descriptor() ([]byte, []int) {
-	return file_proto_fleet_proto_rawDescGZIP(), []int{17}
+	return file_fleet_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ListBusSeatsRequest) GetBusId() string {
@@ -1134,7 +1182,7 @@ type ListBusSeatsResponse struct {
 
 func (x *ListBusSeatsResponse) Reset() {
 	*x = ListBusSeatsResponse{}
-	mi := &file_proto_fleet_proto_msgTypes[18]
+	mi := &file_fleet_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1146,7 +1194,7 @@ func (x *ListBusSeatsResponse) String() string {
 func (*ListBusSeatsResponse) ProtoMessage() {}
 
 func (x *ListBusSeatsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_fleet_proto_msgTypes[18]
+	mi := &file_fleet_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1159,7 +1207,7 @@ func (x *ListBusSeatsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBusSeatsResponse.ProtoReflect.Descriptor instead.
 func (*ListBusSeatsResponse) Descriptor() ([]byte, []int) {
-	return file_proto_fleet_proto_rawDescGZIP(), []int{18}
+	return file_fleet_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ListBusSeatsResponse) GetSeats() []*SeatLayoutResponse {
@@ -1178,7 +1226,7 @@ type GetManifestRequest struct {
 
 func (x *GetManifestRequest) Reset() {
 	*x = GetManifestRequest{}
-	mi := &file_proto_fleet_proto_msgTypes[19]
+	mi := &file_fleet_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1190,7 +1238,7 @@ func (x *GetManifestRequest) String() string {
 func (*GetManifestRequest) ProtoMessage() {}
 
 func (x *GetManifestRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_fleet_proto_msgTypes[19]
+	mi := &file_fleet_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1203,7 +1251,7 @@ func (x *GetManifestRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetManifestRequest.ProtoReflect.Descriptor instead.
 func (*GetManifestRequest) Descriptor() ([]byte, []int) {
-	return file_proto_fleet_proto_rawDescGZIP(), []int{19}
+	return file_fleet_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *GetManifestRequest) GetScheduleId() string {
@@ -1225,7 +1273,7 @@ type GetManifestResponse struct {
 
 func (x *GetManifestResponse) Reset() {
 	*x = GetManifestResponse{}
-	mi := &file_proto_fleet_proto_msgTypes[20]
+	mi := &file_fleet_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1237,7 +1285,7 @@ func (x *GetManifestResponse) String() string {
 func (*GetManifestResponse) ProtoMessage() {}
 
 func (x *GetManifestResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_fleet_proto_msgTypes[20]
+	mi := &file_fleet_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1250,7 +1298,7 @@ func (x *GetManifestResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetManifestResponse.ProtoReflect.Descriptor instead.
 func (*GetManifestResponse) Descriptor() ([]byte, []int) {
-	return file_proto_fleet_proto_rawDescGZIP(), []int{20}
+	return file_fleet_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *GetManifestResponse) GetScheduleId() string {
@@ -1281,11 +1329,11 @@ func (x *GetManifestResponse) GetBookedSeats() []string {
 	return nil
 }
 
-var File_proto_fleet_proto protoreflect.FileDescriptor
+var File_fleet_proto protoreflect.FileDescriptor
 
-const file_proto_fleet_proto_rawDesc = "" +
+const file_fleet_proto_rawDesc = "" +
 	"\n" +
-	"\x11proto/fleet.proto\x12\x05fleet\"$\n" +
+	"\vfleet.proto\x12\x05fleet\"$\n" +
 	"\x12GetScheduleRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"2\n" +
 	"\x11GetMetricsRequest\x12\x1d\n" +
@@ -1308,10 +1356,12 @@ const file_proto_fleet_proto_rawDesc = "" +
 	"\roperator_name\x18\x02 \x01(\tR\foperatorName\x12\x1a\n" +
 	"\bcapacity\x18\x03 \x01(\x05R\bcapacity\x12\x1d\n" +
 	"\n" +
-	"company_id\x18\x04 \x01(\tR\tcompanyId\"@\n" +
+	"company_id\x18\x04 \x01(\tR\tcompanyId\"_\n" +
 	"\x10ListBusesRequest\x12\x14\n" +
 	"\x05limit\x18\x01 \x01(\x05R\x05limit\x12\x16\n" +
-	"\x06offset\x18\x02 \x01(\x05R\x06offset\"=\n" +
+	"\x06offset\x18\x02 \x01(\x05R\x06offset\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x03 \x01(\tR\tcompanyId\"=\n" +
 	"\x11ListBusesResponse\x12(\n" +
 	"\x05buses\x18\x01 \x03(\v2\x12.fleet.BusResponseR\x05buses\"\xd1\x01\n" +
 	"\rRouteResponse\x12\x0e\n" +
@@ -1330,12 +1380,14 @@ const file_proto_fleet_proto_rawDesc = "" +
 	"distanceKm\x126\n" +
 	"\x17estimated_duration_mins\x18\x04 \x01(\x05R\x15estimatedDurationMins\x12\x1d\n" +
 	"\n" +
-	"company_id\x18\x05 \x01(\tR\tcompanyId\"A\n" +
+	"company_id\x18\x05 \x01(\tR\tcompanyId\"`\n" +
 	"\x11ListRoutesRequest\x12\x14\n" +
 	"\x05limit\x18\x01 \x01(\x05R\x05limit\x12\x16\n" +
-	"\x06offset\x18\x02 \x01(\x05R\x06offset\"B\n" +
+	"\x06offset\x18\x02 \x01(\x05R\x06offset\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x03 \x01(\tR\tcompanyId\"B\n" +
 	"\x12ListRoutesResponse\x12,\n" +
-	"\x06routes\x18\x01 \x03(\v2\x14.fleet.RouteResponseR\x06routes\"\xcc\x01\n" +
+	"\x06routes\x18\x01 \x03(\v2\x14.fleet.RouteResponseR\x06routes\"\x90\x02\n" +
 	"\x10ScheduleResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x19\n" +
 	"\broute_id\x18\x02 \x01(\tR\arouteId\x12\x15\n" +
@@ -1343,17 +1395,24 @@ const file_proto_fleet_proto_rawDesc = "" +
 	"\x0edeparture_time\x18\x04 \x01(\tR\rdepartureTime\x12!\n" +
 	"\farrival_time\x18\x05 \x01(\tR\varrivalTime\x12\x14\n" +
 	"\x05price\x18\x06 \x01(\x01R\x05price\x12\x16\n" +
-	"\x06status\x18\a \x01(\tR\x06status\"\xc1\x01\n" +
+	"\x06status\x18\a \x01(\tR\x06status\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\b \x01(\tR\tcompanyId\x12#\n" +
+	"\roperator_name\x18\t \x01(\tR\foperatorName\"\xe0\x01\n" +
 	"\x15CreateScheduleRequest\x12\x19\n" +
 	"\broute_id\x18\x01 \x01(\tR\arouteId\x12\x15\n" +
 	"\x06bus_id\x18\x02 \x01(\tR\x05busId\x12%\n" +
 	"\x0edeparture_time\x18\x03 \x01(\tR\rdepartureTime\x12!\n" +
 	"\farrival_time\x18\x04 \x01(\tR\varrivalTime\x12\x14\n" +
 	"\x05price\x18\x05 \x01(\x01R\x05price\x12\x16\n" +
-	"\x06status\x18\x06 \x01(\tR\x06status\"D\n" +
+	"\x06status\x18\x06 \x01(\tR\x06status\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\a \x01(\tR\tcompanyId\"c\n" +
 	"\x14ListSchedulesRequest\x12\x14\n" +
 	"\x05limit\x18\x01 \x01(\x05R\x05limit\x12\x16\n" +
-	"\x06offset\x18\x02 \x01(\x05R\x06offset\"N\n" +
+	"\x06offset\x18\x02 \x01(\x05R\x06offset\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x03 \x01(\tR\tcompanyId\"N\n" +
 	"\x15ListSchedulesResponse\x125\n" +
 	"\tschedules\x18\x01 \x03(\v2\x17.fleet.ScheduleResponseR\tschedules\"\x94\x01\n" +
 	"\x12SeatLayoutResponse\x12\x0e\n" +
@@ -1398,19 +1457,19 @@ const file_proto_fleet_proto_rawDesc = "" +
 	"\vGetSchedule\x12\x19.fleet.GetScheduleRequest\x1a\x17.fleet.ScheduleResponseB1Z/github.com/biruk/bus-ticket/fleet-service/protob\x06proto3"
 
 var (
-	file_proto_fleet_proto_rawDescOnce sync.Once
-	file_proto_fleet_proto_rawDescData []byte
+	file_fleet_proto_rawDescOnce sync.Once
+	file_fleet_proto_rawDescData []byte
 )
 
-func file_proto_fleet_proto_rawDescGZIP() []byte {
-	file_proto_fleet_proto_rawDescOnce.Do(func() {
-		file_proto_fleet_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_proto_fleet_proto_rawDesc), len(file_proto_fleet_proto_rawDesc)))
+func file_fleet_proto_rawDescGZIP() []byte {
+	file_fleet_proto_rawDescOnce.Do(func() {
+		file_fleet_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_fleet_proto_rawDesc), len(file_fleet_proto_rawDesc)))
 	})
-	return file_proto_fleet_proto_rawDescData
+	return file_fleet_proto_rawDescData
 }
 
-var file_proto_fleet_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
-var file_proto_fleet_proto_goTypes = []any{
+var file_fleet_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
+var file_fleet_proto_goTypes = []any{
 	(*GetScheduleRequest)(nil),      // 0: fleet.GetScheduleRequest
 	(*GetMetricsRequest)(nil),       // 1: fleet.GetMetricsRequest
 	(*FleetMetricsResponse)(nil),    // 2: fleet.FleetMetricsResponse
@@ -1433,7 +1492,7 @@ var file_proto_fleet_proto_goTypes = []any{
 	(*GetManifestRequest)(nil),      // 19: fleet.GetManifestRequest
 	(*GetManifestResponse)(nil),     // 20: fleet.GetManifestResponse
 }
-var file_proto_fleet_proto_depIdxs = []int32{
+var file_fleet_proto_depIdxs = []int32{
 	3,  // 0: fleet.ListBusesResponse.buses:type_name -> fleet.BusResponse
 	7,  // 1: fleet.ListRoutesResponse.routes:type_name -> fleet.RouteResponse
 	11, // 2: fleet.ListSchedulesResponse.schedules:type_name -> fleet.ScheduleResponse
@@ -1467,26 +1526,26 @@ var file_proto_fleet_proto_depIdxs = []int32{
 	0,  // [0:4] is the sub-list for field type_name
 }
 
-func init() { file_proto_fleet_proto_init() }
-func file_proto_fleet_proto_init() {
-	if File_proto_fleet_proto != nil {
+func init() { file_fleet_proto_init() }
+func file_fleet_proto_init() {
+	if File_fleet_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_fleet_proto_rawDesc), len(file_proto_fleet_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_fleet_proto_rawDesc), len(file_fleet_proto_rawDesc)),
 			NumEnums:      0,
 			NumMessages:   21,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_proto_fleet_proto_goTypes,
-		DependencyIndexes: file_proto_fleet_proto_depIdxs,
-		MessageInfos:      file_proto_fleet_proto_msgTypes,
+		GoTypes:           file_fleet_proto_goTypes,
+		DependencyIndexes: file_fleet_proto_depIdxs,
+		MessageInfos:      file_fleet_proto_msgTypes,
 	}.Build()
-	File_proto_fleet_proto = out.File
-	file_proto_fleet_proto_goTypes = nil
-	file_proto_fleet_proto_depIdxs = nil
+	File_fleet_proto = out.File
+	file_fleet_proto_goTypes = nil
+	file_fleet_proto_depIdxs = nil
 }

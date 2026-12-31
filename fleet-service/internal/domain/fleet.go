@@ -34,6 +34,8 @@ type Schedule struct {
 	ArrivalTime   time.Time `json:"arrival_time"`
 	Price         float64   `json:"price"`
 	Status        string    `json:"status"`
+	CompanyID     string    `json:"company_id"`
+	OperatorName  string    `json:"operator_name"`
 	CreatedAt     time.Time `json:"created_at"`
 	UpdatedAt     time.Time `json:"updated_at"`
 }
@@ -55,13 +57,15 @@ type FleetMetrics struct {
 
 type FleetRepository interface {
 	CreateBus(ctx context.Context, plate string, operator string, capacity int32, companyID string) (*Bus, error)
-	ListBuses(ctx context.Context, limit, offset int32) ([]*Bus, error)
+	GetBus(ctx context.Context, id string) (*Bus, error)
+	ListBuses(ctx context.Context, limit, offset int32, companyID string) ([]*Bus, error)
 	
 	CreateRoute(ctx context.Context, req *Route) (*Route, error)
-	ListRoutes(ctx context.Context, limit, offset int32) ([]*Route, error)
+	GetRoute(ctx context.Context, id string) (*Route, error)
+	ListRoutes(ctx context.Context, limit, offset int32, companyID string) ([]*Route, error)
 
 	CreateSchedule(ctx context.Context, req *Schedule) (*Schedule, error)
-	ListSchedules(ctx context.Context, limit, offset int32) ([]*Schedule, error)
+	ListSchedules(ctx context.Context, limit, offset int32, companyID string) ([]*Schedule, error)
 
 	CreateSeatLayout(ctx context.Context, req *SeatLayout) (*SeatLayout, error)
 	ListBusSeats(ctx context.Context, busID string) ([]*SeatLayout, error)
@@ -72,13 +76,13 @@ type FleetRepository interface {
 
 type FleetService interface {
 	CreateBus(ctx context.Context, plate string, operator string, capacity int32, companyID string) (*Bus, error)
-	ListBuses(ctx context.Context, limit, offset int32) ([]*Bus, error)
+	ListBuses(ctx context.Context, limit, offset int32, companyID string) ([]*Bus, error)
 	
 	CreateRoute(ctx context.Context, req *Route) (*Route, error)
-	ListRoutes(ctx context.Context, limit, offset int32) ([]*Route, error)
+	ListRoutes(ctx context.Context, limit, offset int32, companyID string) ([]*Route, error)
 
 	CreateSchedule(ctx context.Context, req *Schedule) (*Schedule, error)
-	ListSchedules(ctx context.Context, limit, offset int32) ([]*Schedule, error)
+	ListSchedules(ctx context.Context, limit, offset int32, companyID string) ([]*Schedule, error)
 	GetSchedule(ctx context.Context, id string) (*Schedule, error)
 
 	CreateSeatLayout(ctx context.Context, req *SeatLayout) (*SeatLayout, error)

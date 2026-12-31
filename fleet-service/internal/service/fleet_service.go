@@ -2,9 +2,12 @@ package service
 
 import (
 	"context"
+	"errors"
 
 	"github.com/biruk/bus-ticket/fleet-service/internal/domain"
 )
+
+var ErrCompanyMismatch = errors.New("bus or route does not belong to caller company")
 
 type fleetService struct {
 	repo domain.FleetRepository
@@ -20,24 +23,40 @@ func (s *fleetService) CreateBus(ctx context.Context, plate string, operator str
 	return s.repo.CreateBus(ctx, plate, operator, capacity, companyID)
 }
 
-func (s *fleetService) ListBuses(ctx context.Context, limit, offset int32) ([]*domain.Bus, error) {
-	return s.repo.ListBuses(ctx, limit, offset)
+func (s *fleetService) ListBuses(ctx context.Context, limit, offset int32, companyID string) ([]*domain.Bus, error) {
+	return s.repo.ListBuses(ctx, limit, offset, companyID)
 }
 
 func (s *fleetService) CreateRoute(ctx context.Context, req *domain.Route) (*domain.Route, error) {
 	return s.repo.CreateRoute(ctx, req)
 }
 
-func (s *fleetService) ListRoutes(ctx context.Context, limit, offset int32) ([]*domain.Route, error) {
-	return s.repo.ListRoutes(ctx, limit, offset)
+func (s *fleetService) ListRoutes(ctx context.Context, limit, offset int32, companyID string) ([]*domain.Route, error) {
+	return s.repo.ListRoutes(ctx, limit, offset, companyID)
 }
 
 func (s *fleetService) CreateSchedule(ctx context.Context, req *domain.Schedule) (*domain.Schedule, error) {
+	bus, err := s.repo.GetBus(ctx, req.BusID)
+	if err != nil {
+		return nil, err
+	}
+	route, err := s.repo.GetRoute(ctx, req.RouteID)
+	if err != nil {
+		return nil, err
+	}
+	if req.CompanyID != "" && (bus.CompanyID != req.CompanyID || route.CompanyID != req.CompanyID) {
+		return nil, ErrCompanyMismatch
+	}
+	if bus.CompanyID != route.CompanyID {
+		return nil, ErrCompanyMismatch
+	}
+	req.CompanyID = bus.CompanyID
+	req.OperatorName = bus.OperatorName
 	return s.repo.CreateSchedule(ctx, req)
 }
 
-func (s *fleetService) ListSchedules(ctx context.Context, limit, offset int32) ([]*domain.Schedule, error) {
-	return s.repo.ListSchedules(ctx, limit, offset)
+func (s *fleetService) ListSchedules(ctx context.Context, limit, offset int32, companyID string) ([]*domain.Schedule, error) {
+	return s.repo.ListSchedules(ctx, limit, offset, companyID)
 }
 
 func (s *fleetService) CreateSeatLayout(ctx context.Context, req *domain.SeatLayout) (*domain.SeatLayout, error) {
@@ -57,8 +76,5 @@ func (s *fleetService) GetSchedule(ctx context.Context, id string) (*domain.Sche
 }
 
 func (s *fleetService) GetManifest(ctx context.Context, scheduleID string) ([]string, error) {
-	// A placeholder for now. 
-	// To get a full manifest, we might need a join or complex query with Bookings.
-	// We'll return an empty list for now until Booking Service connects.
 	return []string{}, nil
 }

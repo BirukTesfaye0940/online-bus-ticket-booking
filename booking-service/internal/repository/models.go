@@ -23,4 +23,5 @@ type Booking struct {
 	BoardedAt      pgtype.Timestamptz
 	BoardedBy      pgtype.UUID
 	CompanyID      pgtype.UUID
+	GroupID        pgtype.UUID
 }

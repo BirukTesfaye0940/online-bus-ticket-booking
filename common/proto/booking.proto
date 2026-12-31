@@ -6,6 +6,7 @@ option go_package = "github.com/biruk/bus-ticket/booking-service/proto";
 
 service BookingService {
   rpc InitiateBooking(InitiateBookingRequest) returns (BookingResponse);
+  rpc InitiateBatchBooking(InitiateBatchBookingRequest) returns (InitiateBatchBookingResponse);
   rpc GetBooking(GetBookingRequest) returns (BookingResponse);
   rpc ConfirmBooking(ConfirmBookingRequest) returns (BookingResponse);
   rpc BoardPassenger(BoardPassengerRequest) returns (BookingResponse);
@@ -13,6 +14,7 @@ service BookingService {
   rpc CancelBooking(CancelBookingRequest) returns (BookingResponse);
   rpc ListUserBookings(ListUserBookingsRequest) returns (ListBookingsResponse);
   rpc GetBoardingManifest(GetBoardingManifestRequest) returns (GetBoardingManifestResponse);
+  rpc ListTakenSeats(ListTakenSeatsRequest) returns (ListTakenSeatsResponse);
   rpc GetMetrics(GetMetricsRequest) returns (BookingMetricsResponse);
 }
 
@@ -30,6 +32,8 @@ message BookingMetricsResponse {
 message BoardPassengerRequest {
   string booking_id = 1;
   string staff_id = 2;
+  string caller_company_id = 3;
+  string role = 4;
 }
 
 message ProxyBookingRequest {
@@ -40,10 +44,13 @@ message ProxyBookingRequest {
   string staff_id = 5;
   double price = 6;
   string company_id = 7;
+  string role = 8;
 }
 
 message GetBoardingManifestRequest {
   string schedule_id = 1;
+  string caller_company_id = 2;
+  string role = 3;
 }
 
 message PassengerInfo {
@@ -58,12 +65,36 @@ message GetBoardingManifestResponse {
   repeated PassengerInfo passengers = 2;
 }
 
+message ListTakenSeatsRequest {
+  string schedule_id = 1;
+}
+
+message ListTakenSeatsResponse {
+  string schedule_id = 1;
+  repeated string seat_numbers = 2;
+}
+
 message InitiateBookingRequest {
   string user_id = 1;
   string schedule_id = 2;
   string seat_number = 3;
   double price = 4;
   string company_id = 5;
+}
+
+message InitiateBatchBookingRequest {
+  string user_id = 1;
+  string schedule_id = 2;
+  repeated string seat_numbers = 3;
+  double price = 4;
+  string company_id = 5;
+}
+
+message InitiateBatchBookingResponse {
+  string group_id = 1;
+  repeated BookingResponse bookings = 2;
+  double total_price = 3;
+  string client_secret = 4;
 }
 
 message GetBookingRequest {
@@ -97,6 +128,7 @@ message BookingResponse {
   double price = 6;
   string created_at = 7;
   string client_secret = 8;
+  string group_id = 9;
 }
 
 message ListBookingsResponse {

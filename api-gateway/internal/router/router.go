@@ -57,10 +57,22 @@ func New(authClient pb.AuthServiceClient, fleetClient fleetpb.FleetServiceClient
 				r.Use(middleware.Auth(authClient))
 				r.Get("/me", authHandler.GetMe)
 
-				// Admin Staff Management
+				// Admin Company, Operator & Staff Management
 				r.Route("/admin", func(r chi.Router) {
-					r.Use(middleware.RequireRole("ROLE_SUPER_ADMIN", "ROLE_BUS_WORKER_ADMIN"))
-					r.Post("/staff", authHandler.CreateStaff)
+					r.Group(func(r chi.Router) {
+						r.Use(middleware.RequireRole("ROLE_SUPER_ADMIN"))
+						r.Post("/companies", authHandler.CreateCompany)
+						r.Get("/companies", authHandler.ListCompanies)
+						r.Post("/operators", authHandler.CreateOperator)
+					})
+					r.Group(func(r chi.Router) {
+						r.Use(middleware.RequireRole("ROLE_BUS_WORKER_ADMIN"))
+						r.Post("/staff", authHandler.CreateStaff)
+					})
+					r.Group(func(r chi.Router) {
+						r.Use(middleware.RequireRole("ROLE_SUPER_ADMIN", "ROLE_BUS_WORKER_ADMIN"))
+						r.Get("/staff", authHandler.ListStaff)
+					})
 				})
 			})
 		})
@@ -90,22 +102,32 @@ func New(authClient pb.AuthServiceClient, fleetClient fleetpb.FleetServiceClient
 
 		// Booking routes
 		r.Route("/bookings", func(r chi.Router) {
-			r.Use(middleware.Auth(authClient))
-			
-			// Passenger routes
-			r.Group(func(r chi.Router) {
-				r.Post("/", bookingHandler.InitiateBooking)
-				r.Get("/", bookingHandler.ListBookings)
-				r.Post("/{id}/cancel", bookingHandler.CancelBooking)
-			})
+			// Public seat availability for a schedule
+			r.Get("/schedules/{schedule_id}/taken-seats", bookingHandler.ListTakenSeats)
 
-			// Staff & Admin routes
 			r.Group(func(r chi.Router) {
-				r.Use(middleware.RequireRole("ROLE_STAFF", "ROLE_SUPER_ADMIN", "ROLE_BUS_WORKER_ADMIN"))
-				r.Post("/board", bookingHandler.BoardPassenger)
-				r.Post("/proxy", bookingHandler.ProxyBooking)
-				r.Get("/manifest/{schedule_id}", bookingHandler.GetManifest)
-				r.Get("/metrics", bookingHandler.GetMetrics)
+				r.Use(middleware.Auth(authClient))
+
+				// Passenger routes
+				r.Group(func(r chi.Router) {
+					r.Post("/", bookingHandler.InitiateBooking)
+					r.Post("/batch", bookingHandler.InitiateBatchBooking)
+					r.Get("/", bookingHandler.ListBookings)
+					r.Post("/{id}/cancel", bookingHandler.CancelBooking)
+				})
+
+				// Staff & Admin routes
+				r.Group(func(r chi.Router) {
+					r.Use(middleware.RequireRole("ROLE_STAFF", "ROLE_SUPER_ADMIN", "ROLE_BUS_WORKER_ADMIN"))
+					r.Post("/board", bookingHandler.BoardPassenger)
+					r.Post("/proxy", bookingHandler.ProxyBooking)
+					r.Get("/manifest/{schedule_id}", bookingHandler.GetManifest)
+				})
+				// Metrics: Operator Admin & Super Admin only
+				r.Group(func(r chi.Router) {
+					r.Use(middleware.RequireRole("ROLE_SUPER_ADMIN", "ROLE_BUS_WORKER_ADMIN"))
+					r.Get("/metrics", bookingHandler.GetMetrics)
+				})
 			})
 		})
 

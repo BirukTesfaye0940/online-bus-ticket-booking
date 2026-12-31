@@ -2,10 +2,14 @@ package grpc_transport
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/biruk/bus-ticket/fleet-service/internal/domain"
+	"github.com/biruk/bus-ticket/fleet-service/internal/service"
 	pb "github.com/biruk/bus-ticket/fleet-service/proto"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type fleetHandler struct {
@@ -35,7 +39,7 @@ func (h *fleetHandler) CreateBus(ctx context.Context, req *pb.CreateBusRequest) 
 }
 
 func (h *fleetHandler) ListBuses(ctx context.Context, req *pb.ListBusesRequest) (*pb.ListBusesResponse, error) {
-	buses, err := h.service.ListBuses(ctx, req.Limit, req.Offset)
+	buses, err := h.service.ListBuses(ctx, req.Limit, req.Offset, req.CompanyId)
 	if err != nil {
 		return nil, err
 	}
@@ -77,7 +81,7 @@ func (h *fleetHandler) CreateRoute(ctx context.Context, req *pb.CreateRouteReque
 }
 
 func (h *fleetHandler) ListRoutes(ctx context.Context, req *pb.ListRoutesRequest) (*pb.ListRoutesResponse, error) {
-	routes, err := h.service.ListRoutes(ctx, req.Limit, req.Offset)
+	routes, err := h.service.ListRoutes(ctx, req.Limit, req.Offset, req.CompanyId)
 	if err != nil {
 		return nil, err
 	}
@@ -108,8 +112,12 @@ func (h *fleetHandler) CreateSchedule(ctx context.Context, req *pb.CreateSchedul
 		ArrivalTime:   arr,
 		Price:         req.Price,
 		Status:        req.Status,
+		CompanyID:     req.CompanyId,
 	})
 	if err != nil {
+		if errors.Is(err, service.ErrCompanyMismatch) {
+			return nil, status.Error(codes.PermissionDenied, err.Error())
+		}
 		return nil, err
 	}
 
@@ -121,11 +129,13 @@ func (h *fleetHandler) CreateSchedule(ctx context.Context, req *pb.CreateSchedul
 		ArrivalTime:   sched.ArrivalTime.Format(time.RFC3339),
 		Price:         sched.Price,
 		Status:        sched.Status,
+		CompanyId:     sched.CompanyID,
+		OperatorName:  sched.OperatorName,
 	}, nil
 }
 
 func (h *fleetHandler) ListSchedules(ctx context.Context, req *pb.ListSchedulesRequest) (*pb.ListSchedulesResponse, error) {
-	schedules, err := h.service.ListSchedules(ctx, req.Limit, req.Offset)
+	schedules, err := h.service.ListSchedules(ctx, req.Limit, req.Offset, req.CompanyId)
 	if err != nil {
 		return nil, err
 	}
@@ -140,6 +150,8 @@ func (h *fleetHandler) ListSchedules(ctx context.Context, req *pb.ListSchedulesR
 			ArrivalTime:   s.ArrivalTime.Format(time.RFC3339),
 			Price:         s.Price,
 			Status:        s.Status,
+			CompanyId:     s.CompanyID,
+			OperatorName:  s.OperatorName,
 		})
 	}
 
@@ -224,5 +236,7 @@ func (h *fleetHandler) GetSchedule(ctx context.Context, req *pb.GetScheduleReque
 		ArrivalTime:   sched.ArrivalTime.Format(time.RFC3339),
 		Price:         sched.Price,
 		Status:        sched.Status,
+		CompanyId:     sched.CompanyID,
+		OperatorName:  sched.OperatorName,
 	}, nil
 }

@@ -14,7 +14,9 @@ import (
 
 type fakeBookingRepo struct {
 	createFn       func(ctx context.Context, userID, scheduleID, companyID, seatNumber, status string, price float64, passengerName, passengerPhone, proxyBookedBy string) (*domain.Booking, error)
+	createGroupFn  func(ctx context.Context, userID, scheduleID, companyID, seatNumber, status string, price float64, passengerName, passengerPhone, proxyBookedBy, groupID string) (*domain.Booking, error)
 	getFn          func(ctx context.Context, bookingID string) (*domain.Booking, error)
+	getGroupFn     func(ctx context.Context, groupID string) ([]*domain.Booking, error)
 	updateStatusFn func(ctx context.Context, bookingID string, status string) (*domain.Booking, error)
 	confirmFn      func(ctx context.Context, bookingID string) (*domain.Booking, error)
 	cancelFn       func(ctx context.Context, bookingID string) (*domain.Booking, error)
@@ -35,6 +37,24 @@ func (f *fakeBookingRepo) CreateBooking(ctx context.Context, userID, scheduleID,
 		Status:     status,
 		Price:      price,
 	}, nil
+}
+
+func (f *fakeBookingRepo) CreateBookingWithGroup(ctx context.Context, userID, scheduleID, companyID, seatNumber, status string, price float64, passengerName, passengerPhone, proxyBookedBy, groupID string) (*domain.Booking, error) {
+	if f.createGroupFn != nil {
+		return f.createGroupFn(ctx, userID, scheduleID, companyID, seatNumber, status, price, passengerName, passengerPhone, proxyBookedBy, groupID)
+	}
+	b, err := f.CreateBooking(ctx, userID, scheduleID, companyID, seatNumber, status, price, passengerName, passengerPhone, proxyBookedBy)
+	if b != nil {
+		b.GroupID = groupID
+	}
+	return b, err
+}
+
+func (f *fakeBookingRepo) GetBookingsByGroupID(ctx context.Context, groupID string) ([]*domain.Booking, error) {
+	if f.getGroupFn != nil {
+		return f.getGroupFn(ctx, groupID)
+	}
+	return nil, nil
 }
 
 func (f *fakeBookingRepo) GetBooking(ctx context.Context, bookingID string) (*domain.Booking, error) {
@@ -85,6 +105,10 @@ func (f *fakeBookingRepo) ListUserBookings(ctx context.Context, userID string, l
 
 func (f *fakeBookingRepo) GetBoardingManifest(ctx context.Context, scheduleID string) ([]*domain.Booking, error) {
 	return nil, errors.New("not implemented")
+}
+
+func (f *fakeBookingRepo) ListTakenSeats(ctx context.Context, scheduleID string) ([]string, error) {
+	return nil, nil
 }
 
 func (f *fakeBookingRepo) GetMetrics(ctx context.Context, companyID string) (*domain.BookingMetrics, error) {
@@ -251,10 +275,10 @@ func TestProxyBooking_UsesEmptyUserIDAndOfficialPrice(t *testing.T) {
 		},
 	}
 	lock := &fakeRedisLock{acquireResult: true}
-	fleet := &fakeFleetClient{sched: &fleetpb.ScheduleResponse{Id: "sched-1", Price: 950}}
+	fleet := &fakeFleetClient{sched: &fleetpb.ScheduleResponse{Id: "sched-1", Price: 950, CompanyId: "comp-1"}}
 
 	svc := NewBookingService(repo, lock, &fakePaymentClient{}, fleet)
-	b, err := svc.ProxyBooking(context.Background(), "sched-1", "comp-1", "B2", "Abebe", "+251911000000", "staff-1", 950)
+	b, err := svc.ProxyBooking(context.Background(), "sched-1", "comp-1", "B2", "Abebe", "+251911000000", "staff-1", 950, "ROLE_STAFF")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -426,12 +450,133 @@ func TestBoardPassenger_RejectsNonConfirmed(t *testing.T) {
 			return nil, domain.ErrBookingTransitionFailed
 		},
 		getFn: func(ctx context.Context, bookingID string) (*domain.Booking, error) {
-			return &domain.Booking{ID: bookingID, Status: "CANCELLED"}, nil
+			return &domain.Booking{ID: bookingID, Status: "CANCELLED", CompanyID: "comp-1"}, nil
 		},
 	}
 	svc := NewBookingService(repo, &fakeRedisLock{}, &fakePaymentClient{}, &fakeFleetClient{})
-	_, err := svc.BoardPassenger(context.Background(), "b-1", "staff-1")
+	_, err := svc.BoardPassenger(context.Background(), "b-1", "staff-1", "comp-1", "ROLE_STAFF")
 	if !errors.Is(err, domain.ErrBookingNotBoardable) {
 		t.Fatalf("expected ErrBookingNotBoardable, got %v", err)
 	}
+}
+
+func TestCompanyScoping_RejectsCrossCompanyStaffOps(t *testing.T) {
+	repo := &fakeBookingRepo{
+		getFn: func(ctx context.Context, bookingID string) (*domain.Booking, error) {
+			return &domain.Booking{ID: bookingID, Status: "CONFIRMED", CompanyID: "comp-A"}, nil
+		},
+	}
+	fleet := &fakeFleetClient{sched: &fleetpb.ScheduleResponse{Id: "sched-A", Price: 500, CompanyId: "comp-A"}}
+	svc := NewBookingService(repo, &fakeRedisLock{acquireResult: true}, &fakePaymentClient{}, fleet)
+
+	if _, err := svc.BoardPassenger(context.Background(), "b-1", "staff-B", "comp-B", "ROLE_STAFF"); !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("expected ErrForbidden for cross-company BoardPassenger, got %v", err)
+	}
+	if _, err := svc.ProxyBooking(context.Background(), "sched-A", "comp-B", "A1", "Abebe", "+251911000000", "staff-B", 500, "ROLE_STAFF"); !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("expected ErrForbidden for cross-company ProxyBooking, got %v", err)
+	}
+	if _, err := svc.GetBoardingManifest(context.Background(), "sched-A", "comp-B", "ROLE_STAFF"); !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("expected ErrForbidden for cross-company GetBoardingManifest, got %v", err)
+	}
+}
+
+type multiLockFake struct {
+	taken    map[string]bool
+	acquired []string
+	released []string
+}
+
+func (m *multiLockFake) AcquireLock(ctx context.Context, key string, ttl time.Duration) (bool, error) {
+	if m.taken[key] {
+		return false, nil
+	}
+	m.acquired = append(m.acquired, key)
+	return true, nil
+}
+
+func (m *multiLockFake) ReleaseLock(ctx context.Context, key string) error {
+	m.released = append(m.released, key)
+	return nil
+}
+
+func TestInitiateBatchBooking_AndGroupConfirmation(t *testing.T) {
+	t.Run("creates batch with single total payment intent", func(t *testing.T) {
+		var createdSeats []string
+		repo := &fakeBookingRepo{
+			createGroupFn: func(ctx context.Context, userID, scheduleID, companyID, seatNumber, status string, price float64, passengerName, passengerPhone, proxyBookedBy, groupID string) (*domain.Booking, error) {
+				createdSeats = append(createdSeats, seatNumber)
+				return &domain.Booking{ID: "b-" + seatNumber, SeatNumber: seatNumber, Price: price, GroupID: groupID, Status: status}, nil
+			},
+		}
+		pay := &fakePaymentClient{secret: "cs_batch_123"}
+		fleet := &fakeFleetClient{sched: &fleetpb.ScheduleResponse{Id: "sched-1", Price: 500, CompanyId: "comp-1"}}
+		lock := &multiLockFake{taken: map[string]bool{}}
+
+		svc := NewBookingService(repo, lock, pay, fleet)
+		res, err := svc.InitiateBatchBooking(context.Background(), "u-1", "sched-1", "", []string{"B2", "A1", "A1"}, 0)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if len(res.Bookings) != 2 || res.TotalPrice != 1000 || res.ClientSecret != "cs_batch_123" {
+			t.Fatalf("unexpected batch result: %+v", res)
+		}
+		if pay.lastReq.Amount != 1000 || pay.lastReq.BookingId != res.GroupID {
+			t.Fatalf("expected single payment intent for 1000 with group_id %q, got %+v", res.GroupID, pay.lastReq)
+		}
+		if len(createdSeats) != 2 || createdSeats[0] != "A1" || createdSeats[1] != "B2" {
+			t.Fatalf("expected sorted deduplicated seats [A1 B2], got %v", createdSeats)
+		}
+	})
+
+	t.Run("rolls back locks when one seat in batch is taken", func(t *testing.T) {
+		lock := &multiLockFake{taken: map[string]bool{"seat_lock:sched-1:A2": true}}
+		fleet := &fakeFleetClient{sched: &fleetpb.ScheduleResponse{Id: "sched-1", Price: 500, CompanyId: "comp-1"}}
+		svc := NewBookingService(&fakeBookingRepo{}, lock, &fakePaymentClient{}, fleet)
+
+		_, err := svc.InitiateBatchBooking(context.Background(), "u-1", "sched-1", "", []string{"A1", "A2"}, 0)
+		if !errors.Is(err, domain.ErrSeatTaken) {
+			t.Fatalf("expected ErrSeatTaken, got %v", err)
+		}
+		if len(lock.released) != 1 || lock.released[0] != "seat_lock:sched-1:A1" {
+			t.Fatalf("expected A1 lock to be released on rollback, got %v", lock.released)
+		}
+	})
+
+	t.Run("rejects more than maxSeatsPerBatch", func(t *testing.T) {
+		svc := NewBookingService(&fakeBookingRepo{}, &fakeRedisLock{}, &fakePaymentClient{}, &fakeFleetClient{})
+		_, err := svc.InitiateBatchBooking(context.Background(), "u-1", "sched-1", "", []string{"A1", "A2", "A3", "A4", "B1", "B2", "B3"}, 0)
+		if !errors.Is(err, domain.ErrInvalidSeatSelection) {
+			t.Fatalf("expected ErrInvalidSeatSelection, got %v", err)
+		}
+	})
+
+	t.Run("confirming by group_id confirms all seats in batch", func(t *testing.T) {
+		var confirmedIDs []string
+		repo := &fakeBookingRepo{
+			confirmFn: func(ctx context.Context, bookingID string) (*domain.Booking, error) {
+				if bookingID == "grp-1" {
+					return nil, domain.ErrBookingTransitionFailed
+				}
+				confirmedIDs = append(confirmedIDs, bookingID)
+				return &domain.Booking{ID: bookingID, Status: "CONFIRMED"}, nil
+			},
+			getFn: func(ctx context.Context, bookingID string) (*domain.Booking, error) {
+				if bookingID == "grp-1" {
+					return nil, domain.ErrBookingNotFound
+				}
+				return &domain.Booking{ID: bookingID, Status: "PENDING"}, nil
+			},
+			getGroupFn: func(ctx context.Context, groupID string) ([]*domain.Booking, error) {
+				return []*domain.Booking{{ID: "b-1", Status: "PENDING"}, {ID: "b-2", Status: "PENDING"}}, nil
+			},
+		}
+		svc := NewBookingService(repo, &fakeRedisLock{}, &fakePaymentClient{}, &fakeFleetClient{})
+		b, err := svc.ConfirmBooking(context.Background(), "grp-1", "u-1")
+		if err != nil || b == nil {
+			t.Fatalf("expected group confirmation to succeed, got b=%+v err=%v", b, err)
+		}
+		if len(confirmedIDs) != 2 || confirmedIDs[0] != "b-1" || confirmedIDs[1] != "b-2" {
+			t.Fatalf("expected both b-1 and b-2 confirmed, got %v", confirmedIDs)
+		}
+	})
 }

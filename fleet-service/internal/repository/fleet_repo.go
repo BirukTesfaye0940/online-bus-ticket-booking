@@ -41,11 +41,37 @@ func (r *fleetRepository) CreateBus(ctx context.Context, plate string, operator 
 	}, nil
 }
 
-func (r *fleetRepository) ListBuses(ctx context.Context, limit, offset int32) ([]*domain.Bus, error) {
-	buses, err := r.queries.ListBuses(ctx, ListBusesParams{
-		Limit:  limit,
-		Offset: offset,
-	})
+func (r *fleetRepository) GetBus(ctx context.Context, id string) (*domain.Bus, error) {
+	bus, err := r.queries.GetBus(ctx, r.stringToUUID(id))
+	if err != nil {
+		return nil, err
+	}
+	return &domain.Bus{
+		ID:           r.uuidToString(bus.ID),
+		PlateNumber:  bus.PlateNumber,
+		OperatorName: bus.OperatorName,
+		Capacity:     bus.Capacity,
+		CompanyID:    r.uuidToString(bus.CompanyID),
+		CreatedAt:    bus.CreatedAt.Time,
+		UpdatedAt:    bus.UpdatedAt.Time,
+	}, nil
+}
+
+func (r *fleetRepository) ListBuses(ctx context.Context, limit, offset int32, companyID string) ([]*domain.Bus, error) {
+	var buses []Bus
+	var err error
+	if companyID != "" {
+		buses, err = r.queries.ListBusesByCompany(ctx, ListBusesByCompanyParams{
+			CompanyID: r.stringToUUID(companyID),
+			Limit:     limit,
+			Offset:    offset,
+		})
+	} else {
+		buses, err = r.queries.ListBuses(ctx, ListBusesParams{
+			Limit:  limit,
+			Offset: offset,
+		})
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -89,11 +115,38 @@ func (r *fleetRepository) CreateRoute(ctx context.Context, req *domain.Route) (*
 	}, nil
 }
 
-func (r *fleetRepository) ListRoutes(ctx context.Context, limit, offset int32) ([]*domain.Route, error) {
-	routes, err := r.queries.ListRoutes(ctx, ListRoutesParams{
-		Limit:  limit,
-		Offset: offset,
-	})
+func (r *fleetRepository) GetRoute(ctx context.Context, id string) (*domain.Route, error) {
+	route, err := r.queries.GetRoute(ctx, r.stringToUUID(id))
+	if err != nil {
+		return nil, err
+	}
+	return &domain.Route{
+		ID:                    r.uuidToString(route.ID),
+		Origin:                route.Origin,
+		Destination:           route.Destination,
+		DistanceKm:            route.DistanceKm,
+		EstimatedDurationMins: route.EstimatedDurationMins,
+		CompanyID:             r.uuidToString(route.CompanyID),
+		CreatedAt:             route.CreatedAt.Time,
+		UpdatedAt:             route.UpdatedAt.Time,
+	}, nil
+}
+
+func (r *fleetRepository) ListRoutes(ctx context.Context, limit, offset int32, companyID string) ([]*domain.Route, error) {
+	var routes []Route
+	var err error
+	if companyID != "" {
+		routes, err = r.queries.ListRoutesByCompany(ctx, ListRoutesByCompanyParams{
+			CompanyID: r.stringToUUID(companyID),
+			Limit:     limit,
+			Offset:    offset,
+		})
+	} else {
+		routes, err = r.queries.ListRoutes(ctx, ListRoutesParams{
+			Limit:  limit,
+			Offset: offset,
+		})
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -127,6 +180,7 @@ func (r *fleetRepository) CreateSchedule(ctx context.Context, req *domain.Schedu
 		ArrivalTime:   pgtype.Timestamptz{Time: req.ArrivalTime, Valid: true},
 		Price:         numericPrice,
 		Status:        req.Status,
+		CompanyID:     r.stringToUUID(req.CompanyID),
 	})
 	if err != nil {
 		return nil, err
@@ -142,12 +196,43 @@ func (r *fleetRepository) CreateSchedule(ctx context.Context, req *domain.Schedu
 		ArrivalTime:   schedule.ArrivalTime.Time,
 		Price:         p.Float64,
 		Status:        schedule.Status,
+		CompanyID:     r.uuidToString(schedule.CompanyID),
+		OperatorName:  req.OperatorName,
 		CreatedAt:     schedule.CreatedAt.Time,
 		UpdatedAt:     schedule.UpdatedAt.Time,
 	}, nil
 }
 
-func (r *fleetRepository) ListSchedules(ctx context.Context, limit, offset int32) ([]*domain.Schedule, error) {
+func (r *fleetRepository) ListSchedules(ctx context.Context, limit, offset int32, companyID string) ([]*domain.Schedule, error) {
+	if companyID != "" {
+		schedules, err := r.queries.ListSchedulesByCompany(ctx, ListSchedulesByCompanyParams{
+			CompanyID: r.stringToUUID(companyID),
+			Limit:     limit,
+			Offset:    offset,
+		})
+		if err != nil {
+			return nil, err
+		}
+		res := make([]*domain.Schedule, len(schedules))
+		for i, schedule := range schedules {
+			p, _ := schedule.Price.Float64Value()
+			res[i] = &domain.Schedule{
+				ID:            r.uuidToString(schedule.ID),
+				RouteID:       r.uuidToString(schedule.RouteID),
+				BusID:         r.uuidToString(schedule.BusID),
+				DepartureTime: schedule.DepartureTime.Time,
+				ArrivalTime:   schedule.ArrivalTime.Time,
+				Price:         p.Float64,
+				Status:        schedule.Status,
+				CompanyID:     r.uuidToString(schedule.CompanyID),
+				OperatorName:  schedule.OperatorName,
+				CreatedAt:     schedule.CreatedAt.Time,
+				UpdatedAt:     schedule.UpdatedAt.Time,
+			}
+		}
+		return res, nil
+	}
+
 	schedules, err := r.queries.ListSchedules(ctx, ListSchedulesParams{
 		Limit:  limit,
 		Offset: offset,
@@ -167,6 +252,8 @@ func (r *fleetRepository) ListSchedules(ctx context.Context, limit, offset int32
 			ArrivalTime:   schedule.ArrivalTime.Time,
 			Price:         p.Float64,
 			Status:        schedule.Status,
+			CompanyID:     r.uuidToString(schedule.CompanyID),
+			OperatorName:  schedule.OperatorName,
 			CreatedAt:     schedule.CreatedAt.Time,
 			UpdatedAt:     schedule.UpdatedAt.Time,
 		}
@@ -231,6 +318,8 @@ func (r *fleetRepository) GetSchedule(ctx context.Context, id string) (*domain.S
 		ArrivalTime:   schedule.ArrivalTime.Time,
 		Price:         p.Float64,
 		Status:        schedule.Status,
+		CompanyID:     r.uuidToString(schedule.CompanyID),
+		OperatorName:  schedule.OperatorName,
 		CreatedAt:     schedule.CreatedAt.Time,
 		UpdatedAt:     schedule.UpdatedAt.Time,
 	}, nil

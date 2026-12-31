@@ -22,12 +22,43 @@ func NewBookingHandler(service domain.BookingService) *BookingHandler {
 func (h *BookingHandler) InitiateBooking(ctx context.Context, req *pb.InitiateBookingRequest) (*pb.BookingResponse, error) {
 	b, secret, err := h.service.InitiateBooking(ctx, req.UserId, req.ScheduleId, req.CompanyId, req.SeatNumber, req.Price)
 	if err != nil {
+		if errors.Is(err, domain.ErrSeatTaken) {
+			return nil, status.Errorf(codes.AlreadyExists, "%v", err)
+		}
+		if errors.Is(err, domain.ErrPriceMismatch) {
+			return nil, status.Errorf(codes.InvalidArgument, "%v", err)
+		}
 		return nil, status.Errorf(codes.Internal, "booking failed: %v", err)
 	}
 
 	res := toProtoBooking(b)
 	res.ClientSecret = secret
 	return res, nil
+}
+
+func (h *BookingHandler) InitiateBatchBooking(ctx context.Context, req *pb.InitiateBatchBookingRequest) (*pb.InitiateBatchBookingResponse, error) {
+	result, err := h.service.InitiateBatchBooking(ctx, req.UserId, req.ScheduleId, req.CompanyId, req.SeatNumbers, req.Price)
+	if err != nil {
+		if errors.Is(err, domain.ErrSeatTaken) {
+			return nil, status.Errorf(codes.AlreadyExists, "%v", err)
+		}
+		if errors.Is(err, domain.ErrPriceMismatch) || errors.Is(err, domain.ErrInvalidSeatSelection) {
+			return nil, status.Errorf(codes.InvalidArgument, "%v", err)
+		}
+		return nil, status.Errorf(codes.Internal, "batch booking failed: %v", err)
+	}
+
+	protoBookings := make([]*pb.BookingResponse, len(result.Bookings))
+	for i, b := range result.Bookings {
+		protoBookings[i] = toProtoBooking(b)
+	}
+
+	return &pb.InitiateBatchBookingResponse{
+		GroupId:      result.GroupID,
+		Bookings:     protoBookings,
+		TotalPrice:   result.TotalPrice,
+		ClientSecret: result.ClientSecret,
+	}, nil
 }
 
 func (h *BookingHandler) GetBooking(ctx context.Context, req *pb.GetBookingRequest) (*pb.BookingResponse, error) {
@@ -73,10 +104,13 @@ func (h *BookingHandler) CancelBooking(ctx context.Context, req *pb.CancelBookin
 }
 
 func (h *BookingHandler) BoardPassenger(ctx context.Context, req *pb.BoardPassengerRequest) (*pb.BookingResponse, error) {
-	b, err := h.service.BoardPassenger(ctx, req.BookingId, req.StaffId)
+	b, err := h.service.BoardPassenger(ctx, req.BookingId, req.StaffId, req.CallerCompanyId, req.Role)
 	if err != nil {
 		if errors.Is(err, domain.ErrBookingNotFound) {
 			return nil, status.Errorf(codes.NotFound, "booking not found: %v", err)
+		}
+		if errors.Is(err, domain.ErrForbidden) {
+			return nil, status.Errorf(codes.PermissionDenied, "not authorized to board passenger for another company")
 		}
 		if errors.Is(err, domain.ErrBookingNotBoardable) {
 			return nil, status.Errorf(codes.FailedPrecondition, "%v", err)
@@ -88,8 +122,11 @@ func (h *BookingHandler) BoardPassenger(ctx context.Context, req *pb.BoardPassen
 }
 
 func (h *BookingHandler) ProxyBooking(ctx context.Context, req *pb.ProxyBookingRequest) (*pb.BookingResponse, error) {
-	b, err := h.service.ProxyBooking(ctx, req.ScheduleId, req.CompanyId, req.SeatNumber, req.PassengerName, req.PassengerPhone, req.StaffId, req.Price)
+	b, err := h.service.ProxyBooking(ctx, req.ScheduleId, req.CompanyId, req.SeatNumber, req.PassengerName, req.PassengerPhone, req.StaffId, req.Price, req.Role)
 	if err != nil {
+		if errors.Is(err, domain.ErrForbidden) {
+			return nil, status.Errorf(codes.PermissionDenied, "not authorized to issue proxy ticket for another company")
+		}
 		return nil, status.Errorf(codes.Internal, "proxy booking failed: %v", err)
 	}
 
@@ -111,8 +148,11 @@ func (h *BookingHandler) ListUserBookings(ctx context.Context, req *pb.ListUserB
 }
 
 func (h *BookingHandler) GetBoardingManifest(ctx context.Context, req *pb.GetBoardingManifestRequest) (*pb.GetBoardingManifestResponse, error) {
-	bookings, err := h.service.GetBoardingManifest(ctx, req.ScheduleId)
+	bookings, err := h.service.GetBoardingManifest(ctx, req.ScheduleId, req.CallerCompanyId, req.Role)
 	if err != nil {
+		if errors.Is(err, domain.ErrForbidden) {
+			return nil, status.Errorf(codes.PermissionDenied, "not authorized to view manifest for another company")
+		}
 		return nil, status.Errorf(codes.Internal, "manifest failed: %v", err)
 	}
 
@@ -129,6 +169,17 @@ func (h *BookingHandler) GetBoardingManifest(ctx context.Context, req *pb.GetBoa
 	return &pb.GetBoardingManifestResponse{
 		ScheduleId: req.ScheduleId,
 		Passengers: passengers,
+	}, nil
+}
+
+func (h *BookingHandler) ListTakenSeats(ctx context.Context, req *pb.ListTakenSeatsRequest) (*pb.ListTakenSeatsResponse, error) {
+	seats, err := h.service.ListTakenSeats(ctx, req.ScheduleId)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "failed to list taken seats: %v", err)
+	}
+	return &pb.ListTakenSeatsResponse{
+		ScheduleId:  req.ScheduleId,
+		SeatNumbers: seats,
 	}, nil
 }
 
@@ -155,5 +206,6 @@ func toProtoBooking(b *domain.Booking) *pb.BookingResponse {
 		Status:     b.Status,
 		Price:      b.Price,
 		CreatedAt:  b.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+		GroupId:    b.GroupID,
 	}
 }

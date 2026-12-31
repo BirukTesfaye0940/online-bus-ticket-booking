@@ -34,6 +34,7 @@ type claims struct {
 
 type authService struct {
 	repo                domain.UserRepository
+	companyRepo         domain.CompanyRepository
 	verificationRepo    domain.VerificationRepository
 	notifClient         notifpb.NotificationServiceClient
 	jwtSecret           string
@@ -51,6 +52,14 @@ func NewAuthService(repo domain.UserRepository, jwtSecret string, tokenDuration 
 		codeTTL:       15 * time.Minute,
 		now:           time.Now,
 	}
+}
+
+// WithCompanyRepository configures company onboarding and lookup.
+func WithCompanyRepository(svc domain.AuthService, companyRepo domain.CompanyRepository) domain.AuthService {
+	if as, ok := svc.(*authService); ok {
+		as.companyRepo = companyRepo
+	}
+	return svc
 }
 
 // WithEmailVerification configures 6-digit email verification with an on/off flag.
@@ -147,6 +156,29 @@ func (s *authService) ValidateToken(ctx context.Context, tokenString string) (uu
 
 func (s *authService) GetUser(ctx context.Context, userID uuid.UUID) (*domain.User, error) {
 	return s.repo.GetUserByID(ctx, userID)
+}
+
+func (s *authService) CreateCompany(ctx context.Context, name, code string) (*domain.Company, error) {
+	if s.companyRepo == nil {
+		return nil, errors.New("company repository not configured")
+	}
+	name = strings.TrimSpace(name)
+	code = strings.ToUpper(strings.TrimSpace(code))
+	if name == "" || code == "" {
+		return nil, errors.New("name and code are required")
+	}
+	return s.companyRepo.CreateCompany(ctx, name, code)
+}
+
+func (s *authService) ListCompanies(ctx context.Context) ([]*domain.Company, error) {
+	if s.companyRepo == nil {
+		return nil, errors.New("company repository not configured")
+	}
+	return s.companyRepo.ListCompanies(ctx)
+}
+
+func (s *authService) ListStaff(ctx context.Context, companyID uuid.UUID) ([]*domain.User, error) {
+	return s.repo.ListStaff(ctx, companyID)
 }
 
 func (s *authService) VerifyEmail(ctx context.Context, email, code string) (*domain.User, error) {

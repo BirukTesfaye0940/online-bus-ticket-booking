@@ -1,13 +1,18 @@
 -- name: CreateBooking :one
 INSERT INTO bookings (
-    user_id, schedule_id, company_id, seat_number, status, price, passenger_name, passenger_phone, proxy_booked_by
+    user_id, schedule_id, company_id, seat_number, status, price, passenger_name, passenger_phone, proxy_booked_by, group_id
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10
 ) RETURNING *;
 
 -- name: GetBooking :one
 SELECT * FROM bookings
 WHERE id = $1 LIMIT 1;
+
+-- name: GetBookingsByGroupID :many
+SELECT * FROM bookings
+WHERE group_id = $1
+ORDER BY seat_number ASC;
 
 -- name: UpdateBookingStatus :one
 UPDATE bookings 
@@ -48,6 +53,11 @@ LIMIT $2 OFFSET $3;
 -- name: GetBoardingManifest :many
 SELECT * FROM bookings
 WHERE schedule_id = $1
+ORDER BY seat_number ASC;
+
+-- name: ListTakenSeats :many
+SELECT seat_number FROM bookings
+WHERE schedule_id = $1 AND status IN ('PENDING', 'CONFIRMED', 'BOARDED')
 ORDER BY seat_number ASC;
 
 -- name: GetGlobalMetrics :one

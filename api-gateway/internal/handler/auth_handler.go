@@ -70,7 +70,86 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	writeProtoJSON(w, http.StatusCreated, resp)
 }
 
-// CreateStaff handles POST /api/v1/auth/admin/staff (Admin only)
+type createCompanyRequest struct {
+	Name string `json:"name"`
+	Code string `json:"code"`
+}
+
+type createOperatorRequest struct {
+	Email       string `json:"email"`
+	Password    string `json:"password"`
+	FullName    string `json:"full_name"`
+	PhoneNumber string `json:"phone_number"`
+	CompanyID   string `json:"company_id"`
+}
+
+// CreateCompany handles POST /api/v1/auth/admin/companies (Super Admin only)
+func (h *AuthHandler) CreateCompany(w http.ResponseWriter, r *http.Request) {
+	var req createCompanyRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"})
+		return
+	}
+	if req.Name == "" || req.Code == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "name and code are required"})
+		return
+	}
+
+	resp, err := h.authClient.CreateCompany(r.Context(), &pb.CreateCompanyRequest{
+		Name: req.Name,
+		Code: req.Code,
+	})
+	if err != nil {
+		if status.Code(err) == codes.InvalidArgument {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": status.Convert(err).Message()})
+			return
+		}
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	writeProtoJSON(w, http.StatusCreated, resp)
+}
+
+// ListCompanies handles GET /api/v1/auth/admin/companies (Super Admin only)
+func (h *AuthHandler) ListCompanies(w http.ResponseWriter, r *http.Request) {
+	resp, err := h.authClient.ListCompanies(r.Context(), &pb.ListCompaniesRequest{})
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	writeProtoJSON(w, http.StatusOK, resp)
+}
+
+// CreateOperator handles POST /api/v1/auth/admin/operators (Super Admin only)
+func (h *AuthHandler) CreateOperator(w http.ResponseWriter, r *http.Request) {
+	var req createOperatorRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"})
+		return
+	}
+	if req.CompanyID == "" || req.CompanyID == "00000000-0000-0000-0000-000000000000" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "company_id is required"})
+		return
+	}
+
+	resp, err := h.authClient.Register(r.Context(), &pb.RegisterRequest{
+		Email:       req.Email,
+		Password:    req.Password,
+		FullName:    req.FullName,
+		PhoneNumber: req.PhoneNumber,
+		Role:        pb.Role_ROLE_BUS_WORKER_ADMIN,
+		CompanyId:   req.CompanyID,
+	})
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	writeProtoJSON(w, http.StatusCreated, resp)
+}
+
+// CreateStaff handles POST /api/v1/auth/admin/staff (Operator Admin only)
 func (h *AuthHandler) CreateStaff(w http.ResponseWriter, r *http.Request) {
 	var req registerRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -78,9 +157,13 @@ func (h *AuthHandler) CreateStaff(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Extract company_id from the ADMIN calling this endpoint
+	// Extract company_id from the Operator Admin calling this endpoint
 	companyID, _ := r.Context().Value(middleware.CompanyIDKey).(string)
-	
+	if companyID == "" || companyID == "00000000-0000-0000-0000-000000000000" {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "operator admin must belong to a company"})
+		return
+	}
+
 	resp, err := h.authClient.Register(r.Context(), &pb.RegisterRequest{
 		Email:       req.Email,
 		Password:    req.Password,
@@ -95,6 +178,29 @@ func (h *AuthHandler) CreateStaff(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeProtoJSON(w, http.StatusCreated, resp)
+}
+
+// ListStaff handles GET /api/v1/auth/admin/staff
+func (h *AuthHandler) ListStaff(w http.ResponseWriter, r *http.Request) {
+	role, _ := r.Context().Value(middleware.RoleKey).(string)
+	callerCompanyID, _ := r.Context().Value(middleware.CompanyIDKey).(string)
+
+	targetCompanyID := ""
+	if role == "ROLE_SUPER_ADMIN" {
+		targetCompanyID = r.URL.Query().Get("company_id")
+	} else {
+		targetCompanyID = callerCompanyID
+	}
+
+	resp, err := h.authClient.ListStaff(r.Context(), &pb.ListStaffRequest{
+		CompanyId: targetCompanyID,
+	})
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	writeProtoJSON(w, http.StatusOK, resp)
 }
 
 // Login handles POST /api/v1/auth/login

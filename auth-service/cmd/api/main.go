@@ -36,6 +36,7 @@ func main() {
 
 	queries := repository.New(pool)
 	userRepo := repository.NewUserRepository(queries)
+	companyRepo := repository.NewCompanyRepository(queries)
 	verificationRepo := repository.NewVerificationRepository(queries)
 
 	var notifClient notifpb.NotificationServiceClient
@@ -51,12 +52,15 @@ func main() {
 		notifClient = notifpb.NewNotificationServiceClient(notifConn)
 	}
 
-	authService := service.WithEmailVerification(
-		service.NewAuthService(userRepo, cfg.JWTSecret, cfg.TokenDuration),
-		verificationRepo,
-		notifClient,
-		cfg.EmailVerificationEnabled,
-		cfg.VerificationCodeTTL,
+	authService := service.WithCompanyRepository(
+		service.WithEmailVerification(
+			service.NewAuthService(userRepo, cfg.JWTSecret, cfg.TokenDuration),
+			verificationRepo,
+			notifClient,
+			cfg.EmailVerificationEnabled,
+			cfg.VerificationCodeTTL,
+		),
+		companyRepo,
 	)
 	authHandler := transport.NewAuthHandler(authService)
 

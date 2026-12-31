@@ -2,7 +2,7 @@
 // versions:
 // - protoc-gen-go-grpc v1.6.1
 // - protoc             v7.34.1
-// source: proto/fleet.proto
+// source: fleet.proto
 
 package proto
 
@@ -497,5 +497,5 @@ var FleetService_ServiceDesc = grpc.ServiceDesc{
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "proto/fleet.proto",
+	Metadata: "fleet.proto",
 }

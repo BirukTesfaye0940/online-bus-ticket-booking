@@ -15,7 +15,7 @@ const boardPassenger = `-- name: BoardPassenger :one
 UPDATE bookings
 SET status = 'BOARDED', boarded_at = CURRENT_TIMESTAMP, boarded_by = $2, updated_at = CURRENT_TIMESTAMP
 WHERE id = $1 AND status = 'CONFIRMED'
-RETURNING id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id
+RETURNING id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id, group_id
 `
 
 type BoardPassengerParams struct {
@@ -41,6 +41,7 @@ func (q *Queries) BoardPassenger(ctx context.Context, arg BoardPassengerParams) 
 		&i.BoardedAt,
 		&i.BoardedBy,
 		&i.CompanyID,
+		&i.GroupID,
 	)
 	return i, err
 }
@@ -49,7 +50,7 @@ const cancelBooking = `-- name: CancelBooking :one
 UPDATE bookings
 SET status = 'CANCELLED', updated_at = CURRENT_TIMESTAMP
 WHERE id = $1 AND status IN ('PENDING', 'CONFIRMED')
-RETURNING id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id
+RETURNING id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id, group_id
 `
 
 func (q *Queries) CancelBooking(ctx context.Context, id pgtype.UUID) (Booking, error) {
@@ -70,6 +71,7 @@ func (q *Queries) CancelBooking(ctx context.Context, id pgtype.UUID) (Booking, e
 		&i.BoardedAt,
 		&i.BoardedBy,
 		&i.CompanyID,
+		&i.GroupID,
 	)
 	return i, err
 }
@@ -78,7 +80,7 @@ const confirmBooking = `-- name: ConfirmBooking :one
 UPDATE bookings
 SET status = 'CONFIRMED', updated_at = CURRENT_TIMESTAMP
 WHERE id = $1 AND status = 'PENDING'
-RETURNING id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id
+RETURNING id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id, group_id
 `
 
 func (q *Queries) ConfirmBooking(ctx context.Context, id pgtype.UUID) (Booking, error) {
@@ -99,16 +101,17 @@ func (q *Queries) ConfirmBooking(ctx context.Context, id pgtype.UUID) (Booking, 
 		&i.BoardedAt,
 		&i.BoardedBy,
 		&i.CompanyID,
+		&i.GroupID,
 	)
 	return i, err
 }
 
 const createBooking = `-- name: CreateBooking :one
 INSERT INTO bookings (
-    user_id, schedule_id, company_id, seat_number, status, price, passenger_name, passenger_phone, proxy_booked_by
+    user_id, schedule_id, company_id, seat_number, status, price, passenger_name, passenger_phone, proxy_booked_by, group_id
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9
-) RETURNING id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10
+) RETURNING id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id, group_id
 `
 
 type CreateBookingParams struct {
@@ -121,6 +124,7 @@ type CreateBookingParams struct {
 	PassengerName  pgtype.Text
 	PassengerPhone pgtype.Text
 	ProxyBookedBy  pgtype.UUID
+	GroupID        pgtype.UUID
 }
 
 func (q *Queries) CreateBooking(ctx context.Context, arg CreateBookingParams) (Booking, error) {
@@ -134,6 +138,7 @@ func (q *Queries) CreateBooking(ctx context.Context, arg CreateBookingParams) (B
 		arg.PassengerName,
 		arg.PassengerPhone,
 		arg.ProxyBookedBy,
+		arg.GroupID,
 	)
 	var i Booking
 	err := row.Scan(
@@ -151,6 +156,7 @@ func (q *Queries) CreateBooking(ctx context.Context, arg CreateBookingParams) (B
 		&i.BoardedAt,
 		&i.BoardedBy,
 		&i.CompanyID,
+		&i.GroupID,
 	)
 	return i, err
 }
@@ -160,7 +166,7 @@ UPDATE bookings
 SET status = 'EXPIRED', updated_at = CURRENT_TIMESTAMP
 WHERE status = 'PENDING'
   AND created_at < NOW() - ($1::BIGINT * INTERVAL '1 second')
-RETURNING id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id
+RETURNING id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id, group_id
 `
 
 func (q *Queries) ExpireStalePendingBookings(ctx context.Context, olderThanSeconds int64) ([]Booking, error) {
@@ -187,6 +193,7 @@ func (q *Queries) ExpireStalePendingBookings(ctx context.Context, olderThanSecon
 			&i.BoardedAt,
 			&i.BoardedBy,
 			&i.CompanyID,
+			&i.GroupID,
 		); err != nil {
 			return nil, err
 		}
@@ -199,7 +206,7 @@ func (q *Queries) ExpireStalePendingBookings(ctx context.Context, olderThanSecon
 }
 
 const getBoardingManifest = `-- name: GetBoardingManifest :many
-SELECT id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id FROM bookings
+SELECT id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id, group_id FROM bookings
 WHERE schedule_id = $1
 ORDER BY seat_number ASC
 `
@@ -228,6 +235,7 @@ func (q *Queries) GetBoardingManifest(ctx context.Context, scheduleID pgtype.UUI
 			&i.BoardedAt,
 			&i.BoardedBy,
 			&i.CompanyID,
+			&i.GroupID,
 		); err != nil {
 			return nil, err
 		}
@@ -240,7 +248,7 @@ func (q *Queries) GetBoardingManifest(ctx context.Context, scheduleID pgtype.UUI
 }
 
 const getBooking = `-- name: GetBooking :one
-SELECT id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id FROM bookings
+SELECT id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id, group_id FROM bookings
 WHERE id = $1 LIMIT 1
 `
 
@@ -262,8 +270,51 @@ func (q *Queries) GetBooking(ctx context.Context, id pgtype.UUID) (Booking, erro
 		&i.BoardedAt,
 		&i.BoardedBy,
 		&i.CompanyID,
+		&i.GroupID,
 	)
 	return i, err
+}
+
+const getBookingsByGroupID = `-- name: GetBookingsByGroupID :many
+SELECT id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id, group_id FROM bookings
+WHERE group_id = $1
+ORDER BY seat_number ASC
+`
+
+func (q *Queries) GetBookingsByGroupID(ctx context.Context, groupID pgtype.UUID) ([]Booking, error) {
+	rows, err := q.db.Query(ctx, getBookingsByGroupID, groupID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Booking
+	for rows.Next() {
+		var i Booking
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.ScheduleID,
+			&i.SeatNumber,
+			&i.Status,
+			&i.Price,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.PassengerName,
+			&i.PassengerPhone,
+			&i.ProxyBookedBy,
+			&i.BoardedAt,
+			&i.BoardedBy,
+			&i.CompanyID,
+			&i.GroupID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const getCompanyMetrics = `-- name: GetCompanyMetrics :one
@@ -323,8 +374,34 @@ func (q *Queries) GetGlobalMetrics(ctx context.Context) (GetGlobalMetricsRow, er
 	return i, err
 }
 
+const listTakenSeats = `-- name: ListTakenSeats :many
+SELECT seat_number FROM bookings
+WHERE schedule_id = $1 AND status IN ('PENDING', 'CONFIRMED', 'BOARDED')
+ORDER BY seat_number ASC
+`
+
+func (q *Queries) ListTakenSeats(ctx context.Context, scheduleID pgtype.UUID) ([]string, error) {
+	rows, err := q.db.Query(ctx, listTakenSeats, scheduleID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var seat_number string
+		if err := rows.Scan(&seat_number); err != nil {
+			return nil, err
+		}
+		items = append(items, seat_number)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listUserBookings = `-- name: ListUserBookings :many
-SELECT id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id FROM bookings
+SELECT id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id, group_id FROM bookings
 WHERE user_id = $1
 ORDER BY created_at DESC
 LIMIT $2 OFFSET $3
@@ -360,6 +437,7 @@ func (q *Queries) ListUserBookings(ctx context.Context, arg ListUserBookingsPara
 			&i.BoardedAt,
 			&i.BoardedBy,
 			&i.CompanyID,
+			&i.GroupID,
 		); err != nil {
 			return nil, err
 		}
@@ -374,7 +452,7 @@ func (q *Queries) ListUserBookings(ctx context.Context, arg ListUserBookingsPara
 const updateBookingStatus = `-- name: UpdateBookingStatus :one
 UPDATE bookings 
 SET status = $2, updated_at = CURRENT_TIMESTAMP
-WHERE id = $1 RETURNING id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id
+WHERE id = $1 RETURNING id, user_id, schedule_id, seat_number, status, price, created_at, updated_at, passenger_name, passenger_phone, proxy_booked_by, boarded_at, boarded_by, company_id, group_id
 `
 
 type UpdateBookingStatusParams struct {
@@ -400,6 +478,7 @@ func (q *Queries) UpdateBookingStatus(ctx context.Context, arg UpdateBookingStat
 		&i.BoardedAt,
 		&i.BoardedBy,
 		&i.CompanyID,
+		&i.GroupID,
 	)
 	return i, err
 }
