@@ -434,6 +434,36 @@ func (s *bookingService) CancelBooking(ctx context.Context, bookingID, userID, r
 		return nil, fmt.Errorf("%w: %s", domain.ErrBookingNotCancellable, existing.Status)
 	}
 
+	// Cancelling a PENDING group reservation releases all seats in the group and cancels its PaymentIntent.
+	if existing.Status == "PENDING" && existing.GroupID != "" {
+		groupBookings, grpErr := s.repo.GetBookingsByGroupID(ctx, existing.GroupID)
+		if grpErr == nil && len(groupBookings) > 0 {
+			var primaryCancelled *domain.Booking
+			for _, item := range groupBookings {
+				if item.Status != "PENDING" {
+					continue
+				}
+				c, cErr := s.repo.CancelBooking(ctx, item.ID)
+				if cErr != nil {
+					if errors.Is(cErr, domain.ErrBookingTransitionFailed) {
+						continue
+					}
+					return nil, cErr
+				}
+				lockKey := fmt.Sprintf("seat_lock:%s:%s", item.ScheduleID, item.SeatNumber)
+				_ = s.redisLock.ReleaseLock(ctx, lockKey)
+				s.notifyBookingCancelled(ctx, c)
+				if item.ID == bookingID || primaryCancelled == nil {
+					primaryCancelled = c
+				}
+			}
+			if primaryCancelled != nil {
+				s.cancelPaymentIntentBestEffort(ctx, existing.GroupID)
+				return primaryCancelled, nil
+			}
+		}
+	}
+
 	cancelled, err := s.repo.CancelBooking(ctx, bookingID)
 	if err != nil {
 		if errors.Is(err, domain.ErrBookingTransitionFailed) {
@@ -445,8 +475,27 @@ func (s *bookingService) CancelBooking(ctx context.Context, bookingID, userID, r
 	lockKey := fmt.Sprintf("seat_lock:%s:%s", existing.ScheduleID, existing.SeatNumber)
 	_ = s.redisLock.ReleaseLock(ctx, lockKey)
 
+	if existing.Status == "PENDING" {
+		intentRef := existing.ID
+		if existing.GroupID != "" {
+			intentRef = existing.GroupID
+		}
+		s.cancelPaymentIntentBestEffort(ctx, intentRef)
+	}
+
 	s.notifyBookingCancelled(ctx, cancelled)
 	return cancelled, nil
+}
+
+func (s *bookingService) cancelPaymentIntentBestEffort(ctx context.Context, bookingOrGroupID string) {
+	if s.paymentClient == nil || bookingOrGroupID == "" {
+		return
+	}
+	payCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	_, _ = s.paymentClient.CancelPaymentIntent(payCtx, &pb.CancelPaymentIntentRequest{
+		BookingId: bookingOrGroupID,
+	})
 }
 
 func (s *bookingService) ExpireStalePendingBookings(ctx context.Context, olderThan time.Duration) (int, error) {
