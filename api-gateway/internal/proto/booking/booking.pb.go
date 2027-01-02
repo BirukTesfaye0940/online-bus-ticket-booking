@@ -1022,18 +1022,19 @@ func (x *ListUserBookingsRequest) GetOffset() int32 {
 }
 
 type BookingResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	ScheduleId    string                 `protobuf:"bytes,3,opt,name=schedule_id,json=scheduleId,proto3" json:"schedule_id,omitempty"`
-	SeatNumber    string                 `protobuf:"bytes,4,opt,name=seat_number,json=seatNumber,proto3" json:"seat_number,omitempty"`
-	Status        string                 `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`
-	Price         float64                `protobuf:"fixed64,6,opt,name=price,proto3" json:"price,omitempty"`
-	CreatedAt     string                 `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	ClientSecret  string                 `protobuf:"bytes,8,opt,name=client_secret,json=clientSecret,proto3" json:"client_secret,omitempty"`
-	GroupId       string                 `protobuf:"bytes,9,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	UserId          string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	ScheduleId      string                 `protobuf:"bytes,3,opt,name=schedule_id,json=scheduleId,proto3" json:"schedule_id,omitempty"`
+	SeatNumber      string                 `protobuf:"bytes,4,opt,name=seat_number,json=seatNumber,proto3" json:"seat_number,omitempty"`
+	Status          string                 `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`
+	Price           float64                `protobuf:"fixed64,6,opt,name=price,proto3" json:"price,omitempty"`
+	CreatedAt       string                 `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	ClientSecret    string                 `protobuf:"bytes,8,opt,name=client_secret,json=clientSecret,proto3" json:"client_secret,omitempty"`
+	GroupId         string                 `protobuf:"bytes,9,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
+	BoardedBookings []*BookingResponse     `protobuf:"bytes,10,rep,name=boarded_bookings,json=boardedBookings,proto3" json:"boarded_bookings,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *BookingResponse) Reset() {
@@ -1127,6 +1128,13 @@ func (x *BookingResponse) GetGroupId() string {
 		return x.GroupId
 	}
 	return ""
+}
+
+func (x *BookingResponse) GetBoardedBookings() []*BookingResponse {
+	if x != nil {
+		return x.BoardedBookings
+	}
+	return nil
 }
 
 type ListBookingsResponse struct {
@@ -1269,7 +1277,7 @@ const file_booking_proto_rawDesc = "" +
 	"\x17ListUserBookingsRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x16\n" +
-	"\x06offset\x18\x03 \x01(\x05R\x06offset\"\x89\x02\n" +
+	"\x06offset\x18\x03 \x01(\x05R\x06offset\"\xce\x02\n" +
 	"\x0fBookingResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x1f\n" +
@@ -1282,7 +1290,9 @@ const file_booking_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\a \x01(\tR\tcreatedAt\x12#\n" +
 	"\rclient_secret\x18\b \x01(\tR\fclientSecret\x12\x19\n" +
-	"\bgroup_id\x18\t \x01(\tR\agroupId\"L\n" +
+	"\bgroup_id\x18\t \x01(\tR\agroupId\x12C\n" +
+	"\x10boarded_bookings\x18\n" +
+	" \x03(\v2\x18.booking.BookingResponseR\x0fboardedBookings\"L\n" +
 	"\x14ListBookingsResponse\x124\n" +
 	"\bbookings\x18\x01 \x03(\v2\x18.booking.BookingResponseR\bbookings2\x86\a\n" +
 	"\x0eBookingService\x12L\n" +
@@ -1336,34 +1346,35 @@ var file_booking_proto_goTypes = []any{
 var file_booking_proto_depIdxs = []int32{
 	5,  // 0: booking.GetBoardingManifestResponse.passengers:type_name -> booking.PassengerInfo
 	16, // 1: booking.InitiateBatchBookingResponse.bookings:type_name -> booking.BookingResponse
-	16, // 2: booking.ListBookingsResponse.bookings:type_name -> booking.BookingResponse
-	9,  // 3: booking.BookingService.InitiateBooking:input_type -> booking.InitiateBookingRequest
-	10, // 4: booking.BookingService.InitiateBatchBooking:input_type -> booking.InitiateBatchBookingRequest
-	12, // 5: booking.BookingService.GetBooking:input_type -> booking.GetBookingRequest
-	13, // 6: booking.BookingService.ConfirmBooking:input_type -> booking.ConfirmBookingRequest
-	2,  // 7: booking.BookingService.BoardPassenger:input_type -> booking.BoardPassengerRequest
-	3,  // 8: booking.BookingService.ProxyBooking:input_type -> booking.ProxyBookingRequest
-	14, // 9: booking.BookingService.CancelBooking:input_type -> booking.CancelBookingRequest
-	15, // 10: booking.BookingService.ListUserBookings:input_type -> booking.ListUserBookingsRequest
-	4,  // 11: booking.BookingService.GetBoardingManifest:input_type -> booking.GetBoardingManifestRequest
-	7,  // 12: booking.BookingService.ListTakenSeats:input_type -> booking.ListTakenSeatsRequest
-	0,  // 13: booking.BookingService.GetMetrics:input_type -> booking.GetMetricsRequest
-	16, // 14: booking.BookingService.InitiateBooking:output_type -> booking.BookingResponse
-	11, // 15: booking.BookingService.InitiateBatchBooking:output_type -> booking.InitiateBatchBookingResponse
-	16, // 16: booking.BookingService.GetBooking:output_type -> booking.BookingResponse
-	16, // 17: booking.BookingService.ConfirmBooking:output_type -> booking.BookingResponse
-	16, // 18: booking.BookingService.BoardPassenger:output_type -> booking.BookingResponse
-	16, // 19: booking.BookingService.ProxyBooking:output_type -> booking.BookingResponse
-	16, // 20: booking.BookingService.CancelBooking:output_type -> booking.BookingResponse
-	17, // 21: booking.BookingService.ListUserBookings:output_type -> booking.ListBookingsResponse
-	6,  // 22: booking.BookingService.GetBoardingManifest:output_type -> booking.GetBoardingManifestResponse
-	8,  // 23: booking.BookingService.ListTakenSeats:output_type -> booking.ListTakenSeatsResponse
-	1,  // 24: booking.BookingService.GetMetrics:output_type -> booking.BookingMetricsResponse
-	14, // [14:25] is the sub-list for method output_type
-	3,  // [3:14] is the sub-list for method input_type
-	3,  // [3:3] is the sub-list for extension type_name
-	3,  // [3:3] is the sub-list for extension extendee
-	0,  // [0:3] is the sub-list for field type_name
+	16, // 2: booking.BookingResponse.boarded_bookings:type_name -> booking.BookingResponse
+	16, // 3: booking.ListBookingsResponse.bookings:type_name -> booking.BookingResponse
+	9,  // 4: booking.BookingService.InitiateBooking:input_type -> booking.InitiateBookingRequest
+	10, // 5: booking.BookingService.InitiateBatchBooking:input_type -> booking.InitiateBatchBookingRequest
+	12, // 6: booking.BookingService.GetBooking:input_type -> booking.GetBookingRequest
+	13, // 7: booking.BookingService.ConfirmBooking:input_type -> booking.ConfirmBookingRequest
+	2,  // 8: booking.BookingService.BoardPassenger:input_type -> booking.BoardPassengerRequest
+	3,  // 9: booking.BookingService.ProxyBooking:input_type -> booking.ProxyBookingRequest
+	14, // 10: booking.BookingService.CancelBooking:input_type -> booking.CancelBookingRequest
+	15, // 11: booking.BookingService.ListUserBookings:input_type -> booking.ListUserBookingsRequest
+	4,  // 12: booking.BookingService.GetBoardingManifest:input_type -> booking.GetBoardingManifestRequest
+	7,  // 13: booking.BookingService.ListTakenSeats:input_type -> booking.ListTakenSeatsRequest
+	0,  // 14: booking.BookingService.GetMetrics:input_type -> booking.GetMetricsRequest
+	16, // 15: booking.BookingService.InitiateBooking:output_type -> booking.BookingResponse
+	11, // 16: booking.BookingService.InitiateBatchBooking:output_type -> booking.InitiateBatchBookingResponse
+	16, // 17: booking.BookingService.GetBooking:output_type -> booking.BookingResponse
+	16, // 18: booking.BookingService.ConfirmBooking:output_type -> booking.BookingResponse
+	16, // 19: booking.BookingService.BoardPassenger:output_type -> booking.BookingResponse
+	16, // 20: booking.BookingService.ProxyBooking:output_type -> booking.BookingResponse
+	16, // 21: booking.BookingService.CancelBooking:output_type -> booking.BookingResponse
+	17, // 22: booking.BookingService.ListUserBookings:output_type -> booking.ListBookingsResponse
+	6,  // 23: booking.BookingService.GetBoardingManifest:output_type -> booking.GetBoardingManifestResponse
+	8,  // 24: booking.BookingService.ListTakenSeats:output_type -> booking.ListTakenSeatsResponse
+	1,  // 25: booking.BookingService.GetMetrics:output_type -> booking.BookingMetricsResponse
+	15, // [15:26] is the sub-list for method output_type
+	4,  // [4:15] is the sub-list for method input_type
+	4,  // [4:4] is the sub-list for extension type_name
+	4,  // [4:4] is the sub-list for extension extendee
+	0,  // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_booking_proto_init() }

@@ -580,3 +580,89 @@ func TestInitiateBatchBooking_AndGroupConfirmation(t *testing.T) {
 		}
 	})
 }
+
+func TestBoardPassenger_GroupBoarding(t *testing.T) {
+	t.Run("boards all seats in group when scanning one booking ID", func(t *testing.T) {
+		var boardedIDs []string
+		repo := &fakeBookingRepo{
+			getFn: func(ctx context.Context, bookingID string) (*domain.Booking, error) {
+				return &domain.Booking{ID: "b-1", GroupID: "grp-1", SeatNumber: "B2", Status: "CONFIRMED", CompanyID: "comp-1"}, nil
+			},
+			getGroupFn: func(ctx context.Context, groupID string) ([]*domain.Booking, error) {
+				return []*domain.Booking{
+					{ID: "b-1", GroupID: "grp-1", SeatNumber: "B2", Status: "CONFIRMED", CompanyID: "comp-1"},
+					{ID: "b-2", GroupID: "grp-1", SeatNumber: "A1", Status: "CONFIRMED", CompanyID: "comp-1"},
+				}, nil
+			},
+			boardFn: func(ctx context.Context, bookingID, staffID string) (*domain.Booking, error) {
+				boardedIDs = append(boardedIDs, bookingID)
+				seat := "B2"
+				if bookingID == "b-2" {
+					seat = "A1"
+				}
+				return &domain.Booking{ID: bookingID, GroupID: "grp-1", SeatNumber: seat, Status: "BOARDED", CompanyID: "comp-1"}, nil
+			},
+		}
+		svc := NewBookingService(repo, &fakeRedisLock{}, &fakePaymentClient{}, &fakeFleetClient{})
+		res, err := svc.BoardPassenger(context.Background(), "b-1", "staff-1", "comp-1", "ROLE_STAFF")
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if len(boardedIDs) != 2 {
+			t.Fatalf("expected 2 boarded bookings, got %v", boardedIDs)
+		}
+		if len(res.BoardedBookings) != 2 || res.BoardedBookings[0].SeatNumber != "A1" || res.BoardedBookings[1].SeatNumber != "B2" {
+			t.Fatalf("expected sorted BoardedBookings [A1, B2], got %+v", res.BoardedBookings)
+		}
+	})
+
+	t.Run("boards all seats when scanning group ID directly", func(t *testing.T) {
+		var boardedIDs []string
+		repo := &fakeBookingRepo{
+			getFn: func(ctx context.Context, bookingID string) (*domain.Booking, error) {
+				return nil, domain.ErrBookingNotFound
+			},
+			getGroupFn: func(ctx context.Context, groupID string) ([]*domain.Booking, error) {
+				return []*domain.Booking{
+					{ID: "b-1", GroupID: "grp-1", SeatNumber: "A1", Status: "CONFIRMED", CompanyID: "comp-1"},
+					{ID: "b-2", GroupID: "grp-1", SeatNumber: "A2", Status: "CONFIRMED", CompanyID: "comp-1"},
+				}, nil
+			},
+			boardFn: func(ctx context.Context, bookingID, staffID string) (*domain.Booking, error) {
+				boardedIDs = append(boardedIDs, bookingID)
+				seat := "A1"
+				if bookingID == "b-2" {
+					seat = "A2"
+				}
+				return &domain.Booking{ID: bookingID, GroupID: "grp-1", SeatNumber: seat, Status: "BOARDED", CompanyID: "comp-1"}, nil
+			},
+		}
+		svc := NewBookingService(repo, &fakeRedisLock{}, &fakePaymentClient{}, &fakeFleetClient{})
+		res, err := svc.BoardPassenger(context.Background(), "grp-1", "staff-1", "comp-1", "ROLE_STAFF")
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if len(boardedIDs) != 2 || len(res.BoardedBookings) != 2 {
+			t.Fatalf("expected 2 boarded bookings, got ids=%v res=%+v", boardedIDs, res.BoardedBookings)
+		}
+	})
+
+	t.Run("rejects when all seats in group are already boarded", func(t *testing.T) {
+		repo := &fakeBookingRepo{
+			getFn: func(ctx context.Context, bookingID string) (*domain.Booking, error) {
+				return &domain.Booking{ID: "b-1", GroupID: "grp-1", SeatNumber: "A1", Status: "BOARDED", CompanyID: "comp-1"}, nil
+			},
+			getGroupFn: func(ctx context.Context, groupID string) ([]*domain.Booking, error) {
+				return []*domain.Booking{
+					{ID: "b-1", GroupID: "grp-1", SeatNumber: "A1", Status: "BOARDED", CompanyID: "comp-1"},
+					{ID: "b-2", GroupID: "grp-1", SeatNumber: "A2", Status: "BOARDED", CompanyID: "comp-1"},
+				}, nil
+			},
+		}
+		svc := NewBookingService(repo, &fakeRedisLock{}, &fakePaymentClient{}, &fakeFleetClient{})
+		_, err := svc.BoardPassenger(context.Background(), "b-1", "staff-1", "comp-1", "ROLE_STAFF")
+		if !errors.Is(err, domain.ErrBookingNotBoardable) {
+			t.Fatalf("expected ErrBookingNotBoardable, got %v", err)
+		}
+	})
+}
