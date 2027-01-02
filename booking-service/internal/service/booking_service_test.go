@@ -666,3 +666,49 @@ func TestBoardPassenger_GroupBoarding(t *testing.T) {
 		}
 	})
 }
+
+func TestCancelBooking_PendingGroupReleasesAllLocksAndIntent(t *testing.T) {
+	var cancelledIDs []string
+	repo := &fakeBookingRepo{
+		getFn: func(ctx context.Context, bookingID string) (*domain.Booking, error) {
+			return &domain.Booking{
+				ID:         "b-1",
+				UserID:     "u-1",
+				ScheduleID: "sched-1",
+				SeatNumber: "A1",
+				GroupID:    "grp-1",
+				Status:     "PENDING",
+			}, nil
+		},
+		getGroupFn: func(ctx context.Context, groupID string) ([]*domain.Booking, error) {
+			return []*domain.Booking{
+				{ID: "b-1", UserID: "u-1", ScheduleID: "sched-1", SeatNumber: "A1", GroupID: "grp-1", Status: "PENDING"},
+				{ID: "b-2", UserID: "u-1", ScheduleID: "sched-1", SeatNumber: "A2", GroupID: "grp-1", Status: "PENDING"},
+			}, nil
+		},
+		cancelFn: func(ctx context.Context, bookingID string) (*domain.Booking, error) {
+			cancelledIDs = append(cancelledIDs, bookingID)
+			return &domain.Booking{ID: bookingID, Status: "CANCELLED"}, nil
+		},
+	}
+	lock := &fakeRedisLock{}
+	pay := &fakePaymentClient{}
+	svc := NewBookingService(repo, lock, pay, &fakeFleetClient{})
+
+	res, err := svc.CancelBooking(context.Background(), "b-1", "u-1", "ROLE_PASSENGER", "")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if res.ID != "b-1" || res.Status != "CANCELLED" {
+		t.Fatalf("unexpected cancelled result: %+v", res)
+	}
+	if len(cancelledIDs) != 2 {
+		t.Fatalf("expected 2 cancelled bookings, got %v", cancelledIDs)
+	}
+	if len(lock.releasedKeys) != 2 {
+		t.Fatalf("expected 2 released locks, got %v", lock.releasedKeys)
+	}
+	if len(pay.cancelledBookings) != 1 || pay.cancelledBookings[0] != "grp-1" {
+		t.Fatalf("expected PaymentIntent cancellation for grp-1, got %v", pay.cancelledBookings)
+	}
+}
