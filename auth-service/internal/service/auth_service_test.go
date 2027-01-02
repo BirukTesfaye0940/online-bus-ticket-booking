@@ -74,6 +74,16 @@ func (f *fakeUserRepo) ListStaff(ctx context.Context, companyID uuid.UUID) ([]*d
 	return out, nil
 }
 
+func (f *fakeUserRepo) ListOperators(ctx context.Context) ([]*domain.User, error) {
+	var out []*domain.User
+	for _, u := range f.byID {
+		if u.Role == domain.RoleBusWorkerAdmin {
+			out = append(out, u)
+		}
+	}
+	return out, nil
+}
+
 type fakeVerificationRepo struct {
 	codes       []*domain.VerificationCode
 	invalidated bool
@@ -308,5 +318,10 @@ func TestCompanyOnboardingAndStaffScoping(t *testing.T) {
 	allStaff, err := svc.ListStaff(context.Background(), uuid.Nil)
 	if err != nil || len(allStaff) != 2 {
 		t.Fatalf("expected 2 total staff for Super Admin, got %d err=%v", len(allStaff), err)
+	}
+
+	operators, err := svc.ListOperators(context.Background())
+	if err != nil || len(operators) != 1 || operators[0].Email != "admin@selam.com" || operators[0].CompanyID != compA.ID {
+		t.Fatalf("expected only Admin A in ListOperators, got %+v err=%v", operators, err)
 	}
 }

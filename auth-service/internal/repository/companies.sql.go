@@ -126,6 +126,43 @@ func (q *Queries) ListCompanies(ctx context.Context) ([]Company, error) {
 	return items, nil
 }
 
+const listOperators = `-- name: ListOperators :many
+SELECT id, email, password_hash, full_name, phone_number, role, created_at, updated_at, company_id, email_verified FROM users
+WHERE role = 'ROLE_BUS_WORKER_ADMIN'
+ORDER BY created_at DESC
+`
+
+func (q *Queries) ListOperators(ctx context.Context) ([]User, error) {
+	rows, err := q.db.Query(ctx, listOperators)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []User
+	for rows.Next() {
+		var i User
+		if err := rows.Scan(
+			&i.ID,
+			&i.Email,
+			&i.PasswordHash,
+			&i.FullName,
+			&i.PhoneNumber,
+			&i.Role,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.CompanyID,
+			&i.EmailVerified,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listStaffByCompany = `-- name: ListStaffByCompany :many
 SELECT id, email, password_hash, full_name, phone_number, role, created_at, updated_at, company_id, email_verified FROM users
 WHERE role = 'ROLE_STAFF' AND company_id = $1

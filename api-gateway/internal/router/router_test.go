@@ -33,6 +33,9 @@ func (s *stubAuthClient) ListCompanies(ctx context.Context, in *pb.ListCompanies
 func (s *stubAuthClient) ListStaff(ctx context.Context, in *pb.ListStaffRequest, opts ...grpc.CallOption) (*pb.ListStaffResponse, error) {
 	return &pb.ListStaffResponse{}, nil
 }
+func (s *stubAuthClient) ListOperators(ctx context.Context, in *pb.ListOperatorsRequest, opts ...grpc.CallOption) (*pb.ListOperatorsResponse, error) {
+	return &pb.ListOperatorsResponse{}, nil
+}
 
 type stubBookingClient struct {
 	bookingpb.BookingServiceClient
@@ -69,6 +72,8 @@ func TestMultiTenantRouterACLs(t *testing.T) {
 		{"operator admin cannot list companies", pb.Role_ROLE_BUS_WORKER_ADMIN, "comp-1", http.MethodGet, "/api/v1/auth/admin/companies", http.StatusForbidden},
 		{"super admin can list companies", pb.Role_ROLE_SUPER_ADMIN, "", http.MethodGet, "/api/v1/auth/admin/companies", http.StatusOK},
 		{"operator admin cannot create operator", pb.Role_ROLE_BUS_WORKER_ADMIN, "comp-1", http.MethodPost, "/api/v1/auth/admin/operators", http.StatusForbidden},
+		{"operator admin cannot list operators", pb.Role_ROLE_BUS_WORKER_ADMIN, "comp-1", http.MethodGet, "/api/v1/auth/admin/operators", http.StatusForbidden},
+		{"super admin can list operators", pb.Role_ROLE_SUPER_ADMIN, "", http.MethodGet, "/api/v1/auth/admin/operators", http.StatusOK},
 		{"super admin cannot create staff", pb.Role_ROLE_SUPER_ADMIN, "", http.MethodPost, "/api/v1/auth/admin/staff", http.StatusForbidden},
 		{"operator admin can list staff", pb.Role_ROLE_BUS_WORKER_ADMIN, "comp-1", http.MethodGet, "/api/v1/auth/admin/staff", http.StatusOK},
 		{"super admin can list staff", pb.Role_ROLE_SUPER_ADMIN, "", http.MethodGet, "/api/v1/auth/admin/staff", http.StatusOK},

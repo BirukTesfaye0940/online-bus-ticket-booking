@@ -71,6 +71,7 @@ type UserRepository interface {
 	DeleteUser(ctx context.Context, id uuid.UUID) error
 	SetEmailVerified(ctx context.Context, id uuid.UUID, verified bool) (*User, error)
 	ListStaff(ctx context.Context, companyID uuid.UUID) ([]*User, error)
+	ListOperators(ctx context.Context) ([]*User, error)
 }
 
 type VerificationRepository interface {
@@ -91,4 +92,5 @@ type AuthService interface {
 	CreateCompany(ctx context.Context, name, code string) (*Company, error)
 	ListCompanies(ctx context.Context) ([]*Company, error)
 	ListStaff(ctx context.Context, companyID uuid.UUID) ([]*User, error)
+	ListOperators(ctx context.Context) ([]*User, error)
 }

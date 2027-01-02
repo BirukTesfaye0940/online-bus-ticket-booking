@@ -24,3 +24,8 @@ ORDER BY created_at DESC;
 SELECT * FROM users
 WHERE role = 'ROLE_STAFF'
 ORDER BY created_at DESC;
+
+-- name: ListOperators :many
+SELECT * FROM users
+WHERE role = 'ROLE_BUS_WORKER_ADMIN'
+ORDER BY created_at DESC;

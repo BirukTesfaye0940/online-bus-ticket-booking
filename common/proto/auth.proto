@@ -14,6 +14,7 @@ service AuthService {
   rpc CreateCompany(CreateCompanyRequest) returns (CreateCompanyResponse);
   rpc ListCompanies(ListCompaniesRequest) returns (ListCompaniesResponse);
   rpc ListStaff(ListStaffRequest) returns (ListStaffResponse);
+  rpc ListOperators(ListOperatorsRequest) returns (ListOperatorsResponse);
 }
 
 enum Role {
@@ -126,4 +127,10 @@ message ListStaffRequest {
 
 message ListStaffResponse {
   repeated User staff = 1;
+}
+
+message ListOperatorsRequest {}
+
+message ListOperatorsResponse {
+  repeated User operators = 1;
 }

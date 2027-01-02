@@ -152,6 +152,18 @@ func (h *AuthHandler) ListStaff(ctx context.Context, req *pb.ListStaffRequest) (
 	return &pb.ListStaffResponse{Staff: out}, nil
 }
 
+func (h *AuthHandler) ListOperators(ctx context.Context, _ *pb.ListOperatorsRequest) (*pb.ListOperatorsResponse, error) {
+	operators, err := h.authService.ListOperators(ctx)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "failed to list operators: %v", err)
+	}
+	out := make([]*pb.User, 0, len(operators))
+	for _, op := range operators {
+		out = append(out, toProtoUser(op))
+	}
+	return &pb.ListOperatorsResponse{Operators: out}, nil
+}
+
 func toProtoCompany(c *domain.Company) *pb.Company {
 	return &pb.Company{
 		Id:        c.ID.String(),

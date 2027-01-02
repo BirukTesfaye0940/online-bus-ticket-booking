@@ -181,6 +181,10 @@ func (s *authService) ListStaff(ctx context.Context, companyID uuid.UUID) ([]*do
 	return s.repo.ListStaff(ctx, companyID)
 }
 
+func (s *authService) ListOperators(ctx context.Context) ([]*domain.User, error) {
+	return s.repo.ListOperators(ctx)
+}
+
 func (s *authService) VerifyEmail(ctx context.Context, email, code string) (*domain.User, error) {
 	code = strings.TrimSpace(code)
 	if len(code) != 6 {

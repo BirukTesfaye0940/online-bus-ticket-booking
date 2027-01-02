@@ -149,6 +149,16 @@ func (h *AuthHandler) CreateOperator(w http.ResponseWriter, r *http.Request) {
 	writeProtoJSON(w, http.StatusCreated, resp)
 }
 
+// ListOperators handles GET /api/v1/auth/admin/operators (Super Admin only)
+func (h *AuthHandler) ListOperators(w http.ResponseWriter, r *http.Request) {
+	resp, err := h.authClient.ListOperators(r.Context(), &pb.ListOperatorsRequest{})
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	writeProtoJSON(w, http.StatusOK, resp)
+}
+
 // CreateStaff handles POST /api/v1/auth/admin/staff (Operator Admin only)
 func (h *AuthHandler) CreateStaff(w http.ResponseWriter, r *http.Request) {
 	var req registerRequest

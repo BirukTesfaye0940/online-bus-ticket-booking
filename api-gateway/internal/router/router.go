@@ -64,6 +64,7 @@ func New(authClient pb.AuthServiceClient, fleetClient fleetpb.FleetServiceClient
 						r.Post("/companies", authHandler.CreateCompany)
 						r.Get("/companies", authHandler.ListCompanies)
 						r.Post("/operators", authHandler.CreateOperator)
+						r.Get("/operators", authHandler.ListOperators)
 					})
 					r.Group(func(r chi.Router) {
 						r.Use(middleware.RequireRole("ROLE_BUS_WORKER_ADMIN"))

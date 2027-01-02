@@ -121,6 +121,18 @@ func (r *userRepository) ListStaff(ctx context.Context, companyID uuid.UUID) ([]
 	return out, nil
 }
 
+func (r *userRepository) ListOperators(ctx context.Context) ([]*domain.User, error) {
+	rows, err := r.queries.ListOperators(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*domain.User, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, toDomainUser(row))
+	}
+	return out, nil
+}
+
 type companyRepository struct {
 	queries *Queries
 }

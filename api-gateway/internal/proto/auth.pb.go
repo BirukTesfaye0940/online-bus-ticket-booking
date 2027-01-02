@@ -1156,6 +1156,86 @@ func (x *ListStaffResponse) GetStaff() []*User {
 	return nil
 }
 
+type ListOperatorsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListOperatorsRequest) Reset() {
+	*x = ListOperatorsRequest{}
+	mi := &file_auth_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListOperatorsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListOperatorsRequest) ProtoMessage() {}
+
+func (x *ListOperatorsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListOperatorsRequest.ProtoReflect.Descriptor instead.
+func (*ListOperatorsRequest) Descriptor() ([]byte, []int) {
+	return file_auth_proto_rawDescGZIP(), []int{20}
+}
+
+type ListOperatorsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Operators     []*User                `protobuf:"bytes,1,rep,name=operators,proto3" json:"operators,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListOperatorsResponse) Reset() {
+	*x = ListOperatorsResponse{}
+	mi := &file_auth_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListOperatorsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListOperatorsResponse) ProtoMessage() {}
+
+func (x *ListOperatorsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListOperatorsResponse.ProtoReflect.Descriptor instead.
+func (*ListOperatorsResponse) Descriptor() ([]byte, []int) {
+	return file_auth_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *ListOperatorsResponse) GetOperators() []*User {
+	if x != nil {
+		return x.Operators
+	}
+	return nil
+}
+
 var File_auth_proto protoreflect.FileDescriptor
 
 const file_auth_proto_rawDesc = "" +
@@ -1241,14 +1321,18 @@ const file_auth_proto_rawDesc = "" +
 	"company_id\x18\x01 \x01(\tR\tcompanyId\"5\n" +
 	"\x11ListStaffResponse\x12 \n" +
 	"\x05staff\x18\x01 \x03(\v2\n" +
-	".auth.UserR\x05staff*q\n" +
+	".auth.UserR\x05staff\"\x16\n" +
+	"\x14ListOperatorsRequest\"A\n" +
+	"\x15ListOperatorsResponse\x12(\n" +
+	"\toperators\x18\x01 \x03(\v2\n" +
+	".auth.UserR\toperators*q\n" +
 	"\x04Role\x12\x14\n" +
 	"\x10ROLE_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eROLE_PASSENGER\x10\x01\x12\x0e\n" +
 	"\n" +
 	"ROLE_STAFF\x10\x02\x12\x19\n" +
 	"\x15ROLE_BUS_WORKER_ADMIN\x10\x03\x12\x14\n" +
-	"\x10ROLE_SUPER_ADMIN\x10\x042\xeb\x04\n" +
+	"\x10ROLE_SUPER_ADMIN\x10\x042\xb5\x05\n" +
 	"\vAuthService\x129\n" +
 	"\bRegister\x12\x15.auth.RegisterRequest\x1a\x16.auth.RegisterResponse\x120\n" +
 	"\x05Login\x12\x12.auth.LoginRequest\x1a\x13.auth.LoginResponse\x12H\n" +
@@ -1258,7 +1342,8 @@ const file_auth_proto_rawDesc = "" +
 	"\x12ResendVerification\x12\x1f.auth.ResendVerificationRequest\x1a .auth.ResendVerificationResponse\x12H\n" +
 	"\rCreateCompany\x12\x1a.auth.CreateCompanyRequest\x1a\x1b.auth.CreateCompanyResponse\x12H\n" +
 	"\rListCompanies\x12\x1a.auth.ListCompaniesRequest\x1a\x1b.auth.ListCompaniesResponse\x12<\n" +
-	"\tListStaff\x12\x16.auth.ListStaffRequest\x1a\x17.auth.ListStaffResponseB/Z-github.com/biruk/bus-ticket/common/proto/authb\x06proto3"
+	"\tListStaff\x12\x16.auth.ListStaffRequest\x1a\x17.auth.ListStaffResponse\x12H\n" +
+	"\rListOperators\x12\x1a.auth.ListOperatorsRequest\x1a\x1b.auth.ListOperatorsResponseB/Z-github.com/biruk/bus-ticket/common/proto/authb\x06proto3"
 
 var (
 	file_auth_proto_rawDescOnce sync.Once
@@ -1273,7 +1358,7 @@ func file_auth_proto_rawDescGZIP() []byte {
 }
 
 var file_auth_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
+var file_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_auth_proto_goTypes = []any{
 	(Role)(0),                          // 0: auth.Role
 	(*User)(nil),                       // 1: auth.User
@@ -1296,6 +1381,8 @@ var file_auth_proto_goTypes = []any{
 	(*ListCompaniesResponse)(nil),      // 18: auth.ListCompaniesResponse
 	(*ListStaffRequest)(nil),           // 19: auth.ListStaffRequest
 	(*ListStaffResponse)(nil),          // 20: auth.ListStaffResponse
+	(*ListOperatorsRequest)(nil),       // 21: auth.ListOperatorsRequest
+	(*ListOperatorsResponse)(nil),      // 22: auth.ListOperatorsResponse
 }
 var file_auth_proto_depIdxs = []int32{
 	0,  // 0: auth.User.role:type_name -> auth.Role
@@ -1308,29 +1395,32 @@ var file_auth_proto_depIdxs = []int32{
 	14, // 7: auth.CreateCompanyResponse.company:type_name -> auth.Company
 	14, // 8: auth.ListCompaniesResponse.companies:type_name -> auth.Company
 	1,  // 9: auth.ListStaffResponse.staff:type_name -> auth.User
-	2,  // 10: auth.AuthService.Register:input_type -> auth.RegisterRequest
-	4,  // 11: auth.AuthService.Login:input_type -> auth.LoginRequest
-	6,  // 12: auth.AuthService.ValidateToken:input_type -> auth.ValidateTokenRequest
-	8,  // 13: auth.AuthService.GetUser:input_type -> auth.GetUserRequest
-	10, // 14: auth.AuthService.VerifyEmail:input_type -> auth.VerifyEmailRequest
-	12, // 15: auth.AuthService.ResendVerification:input_type -> auth.ResendVerificationRequest
-	15, // 16: auth.AuthService.CreateCompany:input_type -> auth.CreateCompanyRequest
-	17, // 17: auth.AuthService.ListCompanies:input_type -> auth.ListCompaniesRequest
-	19, // 18: auth.AuthService.ListStaff:input_type -> auth.ListStaffRequest
-	3,  // 19: auth.AuthService.Register:output_type -> auth.RegisterResponse
-	5,  // 20: auth.AuthService.Login:output_type -> auth.LoginResponse
-	7,  // 21: auth.AuthService.ValidateToken:output_type -> auth.ValidateTokenResponse
-	9,  // 22: auth.AuthService.GetUser:output_type -> auth.GetUserResponse
-	11, // 23: auth.AuthService.VerifyEmail:output_type -> auth.VerifyEmailResponse
-	13, // 24: auth.AuthService.ResendVerification:output_type -> auth.ResendVerificationResponse
-	16, // 25: auth.AuthService.CreateCompany:output_type -> auth.CreateCompanyResponse
-	18, // 26: auth.AuthService.ListCompanies:output_type -> auth.ListCompaniesResponse
-	20, // 27: auth.AuthService.ListStaff:output_type -> auth.ListStaffResponse
-	19, // [19:28] is the sub-list for method output_type
-	10, // [10:19] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	1,  // 10: auth.ListOperatorsResponse.operators:type_name -> auth.User
+	2,  // 11: auth.AuthService.Register:input_type -> auth.RegisterRequest
+	4,  // 12: auth.AuthService.Login:input_type -> auth.LoginRequest
+	6,  // 13: auth.AuthService.ValidateToken:input_type -> auth.ValidateTokenRequest
+	8,  // 14: auth.AuthService.GetUser:input_type -> auth.GetUserRequest
+	10, // 15: auth.AuthService.VerifyEmail:input_type -> auth.VerifyEmailRequest
+	12, // 16: auth.AuthService.ResendVerification:input_type -> auth.ResendVerificationRequest
+	15, // 17: auth.AuthService.CreateCompany:input_type -> auth.CreateCompanyRequest
+	17, // 18: auth.AuthService.ListCompanies:input_type -> auth.ListCompaniesRequest
+	19, // 19: auth.AuthService.ListStaff:input_type -> auth.ListStaffRequest
+	21, // 20: auth.AuthService.ListOperators:input_type -> auth.ListOperatorsRequest
+	3,  // 21: auth.AuthService.Register:output_type -> auth.RegisterResponse
+	5,  // 22: auth.AuthService.Login:output_type -> auth.LoginResponse
+	7,  // 23: auth.AuthService.ValidateToken:output_type -> auth.ValidateTokenResponse
+	9,  // 24: auth.AuthService.GetUser:output_type -> auth.GetUserResponse
+	11, // 25: auth.AuthService.VerifyEmail:output_type -> auth.VerifyEmailResponse
+	13, // 26: auth.AuthService.ResendVerification:output_type -> auth.ResendVerificationResponse
+	16, // 27: auth.AuthService.CreateCompany:output_type -> auth.CreateCompanyResponse
+	18, // 28: auth.AuthService.ListCompanies:output_type -> auth.ListCompaniesResponse
+	20, // 29: auth.AuthService.ListStaff:output_type -> auth.ListStaffResponse
+	22, // 30: auth.AuthService.ListOperators:output_type -> auth.ListOperatorsResponse
+	21, // [21:31] is the sub-list for method output_type
+	11, // [11:21] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_auth_proto_init() }
@@ -1344,7 +1434,7 @@ func file_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_auth_proto_rawDesc), len(file_auth_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   20,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
