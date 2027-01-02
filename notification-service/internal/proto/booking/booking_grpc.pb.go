@@ -19,15 +19,17 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	BookingService_InitiateBooking_FullMethodName     = "/booking.BookingService/InitiateBooking"
-	BookingService_GetBooking_FullMethodName          = "/booking.BookingService/GetBooking"
-	BookingService_ConfirmBooking_FullMethodName      = "/booking.BookingService/ConfirmBooking"
-	BookingService_BoardPassenger_FullMethodName      = "/booking.BookingService/BoardPassenger"
-	BookingService_ProxyBooking_FullMethodName        = "/booking.BookingService/ProxyBooking"
-	BookingService_CancelBooking_FullMethodName       = "/booking.BookingService/CancelBooking"
-	BookingService_ListUserBookings_FullMethodName    = "/booking.BookingService/ListUserBookings"
-	BookingService_GetBoardingManifest_FullMethodName = "/booking.BookingService/GetBoardingManifest"
-	BookingService_GetMetrics_FullMethodName          = "/booking.BookingService/GetMetrics"
+	BookingService_InitiateBooking_FullMethodName      = "/booking.BookingService/InitiateBooking"
+	BookingService_InitiateBatchBooking_FullMethodName = "/booking.BookingService/InitiateBatchBooking"
+	BookingService_GetBooking_FullMethodName           = "/booking.BookingService/GetBooking"
+	BookingService_ConfirmBooking_FullMethodName       = "/booking.BookingService/ConfirmBooking"
+	BookingService_BoardPassenger_FullMethodName       = "/booking.BookingService/BoardPassenger"
+	BookingService_ProxyBooking_FullMethodName         = "/booking.BookingService/ProxyBooking"
+	BookingService_CancelBooking_FullMethodName        = "/booking.BookingService/CancelBooking"
+	BookingService_ListUserBookings_FullMethodName     = "/booking.BookingService/ListUserBookings"
+	BookingService_GetBoardingManifest_FullMethodName  = "/booking.BookingService/GetBoardingManifest"
+	BookingService_ListTakenSeats_FullMethodName       = "/booking.BookingService/ListTakenSeats"
+	BookingService_GetMetrics_FullMethodName           = "/booking.BookingService/GetMetrics"
 )
 
 // BookingServiceClient is the client API for BookingService service.
@@ -35,6 +37,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type BookingServiceClient interface {
 	InitiateBooking(ctx context.Context, in *InitiateBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error)
+	InitiateBatchBooking(ctx context.Context, in *InitiateBatchBookingRequest, opts ...grpc.CallOption) (*InitiateBatchBookingResponse, error)
 	GetBooking(ctx context.Context, in *GetBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error)
 	ConfirmBooking(ctx context.Context, in *ConfirmBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error)
 	BoardPassenger(ctx context.Context, in *BoardPassengerRequest, opts ...grpc.CallOption) (*BookingResponse, error)
@@ -42,6 +45,7 @@ type BookingServiceClient interface {
 	CancelBooking(ctx context.Context, in *CancelBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error)
 	ListUserBookings(ctx context.Context, in *ListUserBookingsRequest, opts ...grpc.CallOption) (*ListBookingsResponse, error)
 	GetBoardingManifest(ctx context.Context, in *GetBoardingManifestRequest, opts ...grpc.CallOption) (*GetBoardingManifestResponse, error)
+	ListTakenSeats(ctx context.Context, in *ListTakenSeatsRequest, opts ...grpc.CallOption) (*ListTakenSeatsResponse, error)
 	GetMetrics(ctx context.Context, in *GetMetricsRequest, opts ...grpc.CallOption) (*BookingMetricsResponse, error)
 }
 
@@ -57,6 +61,16 @@ func (c *bookingServiceClient) InitiateBooking(ctx context.Context, in *Initiate
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(BookingResponse)
 	err := c.cc.Invoke(ctx, BookingService_InitiateBooking_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *bookingServiceClient) InitiateBatchBooking(ctx context.Context, in *InitiateBatchBookingRequest, opts ...grpc.CallOption) (*InitiateBatchBookingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(InitiateBatchBookingResponse)
+	err := c.cc.Invoke(ctx, BookingService_InitiateBatchBooking_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -133,6 +147,16 @@ func (c *bookingServiceClient) GetBoardingManifest(ctx context.Context, in *GetB
 	return out, nil
 }
 
+func (c *bookingServiceClient) ListTakenSeats(ctx context.Context, in *ListTakenSeatsRequest, opts ...grpc.CallOption) (*ListTakenSeatsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListTakenSeatsResponse)
+	err := c.cc.Invoke(ctx, BookingService_ListTakenSeats_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *bookingServiceClient) GetMetrics(ctx context.Context, in *GetMetricsRequest, opts ...grpc.CallOption) (*BookingMetricsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(BookingMetricsResponse)
@@ -148,6 +172,7 @@ func (c *bookingServiceClient) GetMetrics(ctx context.Context, in *GetMetricsReq
 // for forward compatibility.
 type BookingServiceServer interface {
 	InitiateBooking(context.Context, *InitiateBookingRequest) (*BookingResponse, error)
+	InitiateBatchBooking(context.Context, *InitiateBatchBookingRequest) (*InitiateBatchBookingResponse, error)
 	GetBooking(context.Context, *GetBookingRequest) (*BookingResponse, error)
 	ConfirmBooking(context.Context, *ConfirmBookingRequest) (*BookingResponse, error)
 	BoardPassenger(context.Context, *BoardPassengerRequest) (*BookingResponse, error)
@@ -155,6 +180,7 @@ type BookingServiceServer interface {
 	CancelBooking(context.Context, *CancelBookingRequest) (*BookingResponse, error)
 	ListUserBookings(context.Context, *ListUserBookingsRequest) (*ListBookingsResponse, error)
 	GetBoardingManifest(context.Context, *GetBoardingManifestRequest) (*GetBoardingManifestResponse, error)
+	ListTakenSeats(context.Context, *ListTakenSeatsRequest) (*ListTakenSeatsResponse, error)
 	GetMetrics(context.Context, *GetMetricsRequest) (*BookingMetricsResponse, error)
 	mustEmbedUnimplementedBookingServiceServer()
 }
@@ -168,6 +194,9 @@ type UnimplementedBookingServiceServer struct{}
 
 func (UnimplementedBookingServiceServer) InitiateBooking(context.Context, *InitiateBookingRequest) (*BookingResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method InitiateBooking not implemented")
+}
+func (UnimplementedBookingServiceServer) InitiateBatchBooking(context.Context, *InitiateBatchBookingRequest) (*InitiateBatchBookingResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method InitiateBatchBooking not implemented")
 }
 func (UnimplementedBookingServiceServer) GetBooking(context.Context, *GetBookingRequest) (*BookingResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetBooking not implemented")
@@ -189,6 +218,9 @@ func (UnimplementedBookingServiceServer) ListUserBookings(context.Context, *List
 }
 func (UnimplementedBookingServiceServer) GetBoardingManifest(context.Context, *GetBoardingManifestRequest) (*GetBoardingManifestResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetBoardingManifest not implemented")
+}
+func (UnimplementedBookingServiceServer) ListTakenSeats(context.Context, *ListTakenSeatsRequest) (*ListTakenSeatsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListTakenSeats not implemented")
 }
 func (UnimplementedBookingServiceServer) GetMetrics(context.Context, *GetMetricsRequest) (*BookingMetricsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetMetrics not implemented")
@@ -228,6 +260,24 @@ func _BookingService_InitiateBooking_Handler(srv interface{}, ctx context.Contex
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(BookingServiceServer).InitiateBooking(ctx, req.(*InitiateBookingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BookingService_InitiateBatchBooking_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(InitiateBatchBookingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BookingServiceServer).InitiateBatchBooking(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BookingService_InitiateBatchBooking_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BookingServiceServer).InitiateBatchBooking(ctx, req.(*InitiateBatchBookingRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -358,6 +408,24 @@ func _BookingService_GetBoardingManifest_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _BookingService_ListTakenSeats_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListTakenSeatsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BookingServiceServer).ListTakenSeats(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BookingService_ListTakenSeats_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BookingServiceServer).ListTakenSeats(ctx, req.(*ListTakenSeatsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _BookingService_GetMetrics_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetMetricsRequest)
 	if err := dec(in); err != nil {
@@ -388,6 +456,10 @@ var BookingService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _BookingService_InitiateBooking_Handler,
 		},
 		{
+			MethodName: "InitiateBatchBooking",
+			Handler:    _BookingService_InitiateBatchBooking_Handler,
+		},
+		{
 			MethodName: "GetBooking",
 			Handler:    _BookingService_GetBooking_Handler,
 		},
@@ -414,6 +486,10 @@ var BookingService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetBoardingManifest",
 			Handler:    _BookingService_GetBoardingManifest_Handler,
+		},
+		{
+			MethodName: "ListTakenSeats",
+			Handler:    _BookingService_ListTakenSeats_Handler,
 		},
 		{
 			MethodName: "GetMetrics",

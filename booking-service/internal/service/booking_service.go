@@ -265,28 +265,115 @@ func (s *bookingService) confirmGroupBookings(ctx context.Context, group []*doma
 }
 
 func (s *bookingService) BoardPassenger(ctx context.Context, bookingID, staffID, callerCompanyID, role string) (*domain.Booking, error) {
-	if role == "ROLE_STAFF" || role == "ROLE_BUS_WORKER_ADMIN" {
-		existing, err := s.repo.GetBooking(ctx, bookingID)
-		if err != nil {
-			return nil, err
+	existing, err := s.repo.GetBooking(ctx, bookingID)
+	if err != nil {
+		if errors.Is(err, domain.ErrBookingNotFound) {
+			groupBookings, grpErr := s.repo.GetBookingsByGroupID(ctx, bookingID)
+			if grpErr == nil && len(groupBookings) > 0 {
+				return s.boardGroupBookings(ctx, "", groupBookings, staffID, callerCompanyID, role)
+			}
 		}
+		return nil, err
+	}
+
+	if role == "ROLE_STAFF" || role == "ROLE_BUS_WORKER_ADMIN" {
 		if callerCompanyID == "" || existing.CompanyID == "" || existing.CompanyID != callerCompanyID {
 			return nil, domain.ErrForbidden
+		}
+	}
+
+	if existing.GroupID != "" {
+		groupBookings, grpErr := s.repo.GetBookingsByGroupID(ctx, existing.GroupID)
+		if grpErr == nil && len(groupBookings) > 0 {
+			return s.boardGroupBookings(ctx, existing.ID, groupBookings, staffID, callerCompanyID, role)
 		}
 	}
 
 	b, err := s.repo.BoardPassenger(ctx, bookingID, staffID)
 	if err != nil {
 		if errors.Is(err, domain.ErrBookingTransitionFailed) {
-			existing, getErr := s.repo.GetBooking(ctx, bookingID)
+			latest, getErr := s.repo.GetBooking(ctx, bookingID)
 			if getErr != nil {
 				return nil, getErr
 			}
-			return nil, fmt.Errorf("%w: %s", domain.ErrBookingNotBoardable, existing.Status)
+			return nil, fmt.Errorf("%w: %s", domain.ErrBookingNotBoardable, latest.Status)
 		}
 		return nil, err
 	}
+	b.BoardedBookings = []*domain.Booking{b}
 	return b, nil
+}
+
+func (s *bookingService) boardGroupBookings(ctx context.Context, primaryID string, group []*domain.Booking, staffID, callerCompanyID, role string) (*domain.Booking, error) {
+	if role == "ROLE_STAFF" || role == "ROLE_BUS_WORKER_ADMIN" {
+		for _, item := range group {
+			if callerCompanyID == "" || item.CompanyID == "" || item.CompanyID != callerCompanyID {
+				return nil, domain.ErrForbidden
+			}
+		}
+	}
+
+	sort.Slice(group, func(i, j int) bool {
+		return group[i].SeatNumber < group[j].SeatNumber
+	})
+
+	var primary *domain.Booking
+	boarded := make([]*domain.Booking, 0, len(group))
+	newlyBoardedCount := 0
+	var nonBoardableStatus string
+
+	for _, item := range group {
+		switch item.Status {
+		case "CONFIRMED":
+			b, err := s.repo.BoardPassenger(ctx, item.ID, staffID)
+			if err != nil {
+				if errors.Is(err, domain.ErrBookingTransitionFailed) {
+					latest, getErr := s.repo.GetBooking(ctx, item.ID)
+					if getErr != nil {
+						return nil, getErr
+					}
+					if latest.Status == "BOARDED" {
+						boarded = append(boarded, latest)
+						if item.ID == primaryID || primary == nil {
+							primary = latest
+						}
+						continue
+					}
+					return nil, fmt.Errorf("%w: %s", domain.ErrBookingNotBoardable, latest.Status)
+				}
+				return nil, err
+			}
+			newlyBoardedCount++
+			boarded = append(boarded, b)
+			if item.ID == primaryID || primary == nil {
+				primary = b
+			}
+		case "BOARDED":
+			boarded = append(boarded, item)
+			if item.ID == primaryID || primary == nil {
+				primary = item
+			}
+		default:
+			if nonBoardableStatus == "" {
+				nonBoardableStatus = item.Status
+			}
+		}
+	}
+
+	if newlyBoardedCount == 0 {
+		status := nonBoardableStatus
+		if status == "" && len(group) > 0 {
+			status = group[0].Status
+		}
+		return nil, fmt.Errorf("%w: %s", domain.ErrBookingNotBoardable, status)
+	}
+
+	if primary == nil {
+		primary = boarded[0]
+	}
+	primaryCopy := *primary
+	primaryCopy.BoardedBookings = boarded
+	return &primaryCopy, nil
 }
 
 func (s *bookingService) ProxyBooking(ctx context.Context, scheduleID, companyID, seatNumber, passengerName, passengerPhone, staffID string, price float64, role string) (*domain.Booking, error) {

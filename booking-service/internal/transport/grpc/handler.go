@@ -198,7 +198,7 @@ func (h *BookingHandler) GetMetrics(ctx context.Context, req *pb.GetMetricsReque
 }
 
 func toProtoBooking(b *domain.Booking) *pb.BookingResponse {
-	return &pb.BookingResponse{
+	resp := &pb.BookingResponse{
 		Id:         b.ID,
 		UserId:     b.UserID,
 		ScheduleId: b.ScheduleID,
@@ -208,4 +208,11 @@ func toProtoBooking(b *domain.Booking) *pb.BookingResponse {
 		CreatedAt:  b.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
 		GroupId:    b.GroupID,
 	}
+	if len(b.BoardedBookings) > 0 {
+		resp.BoardedBookings = make([]*pb.BookingResponse, 0, len(b.BoardedBookings))
+		for _, item := range b.BoardedBookings {
+			resp.BoardedBookings = append(resp.BoardedBookings, toProtoBooking(item))
+		}
+	}
+	return resp
 }

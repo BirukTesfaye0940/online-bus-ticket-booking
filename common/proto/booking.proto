@@ -129,6 +129,7 @@ message BookingResponse {
   string created_at = 7;
   string client_secret = 8;
   string group_id = 9;
+  repeated BookingResponse boarded_bookings = 10;
 }
 
 message ListBookingsResponse {

@@ -30,9 +30,10 @@ type Booking struct {
 	PassengerName  string    `json:"passenger_name"`
 	PassengerPhone string    `json:"passenger_phone"`
 	ProxyBookedBy  string    `json:"proxy_booked_by"`
-	BoardedAt      time.Time `json:"boarded_at"`
-	BoardedBy      string    `json:"boarded_by"`
-	CreatedAt      time.Time `json:"created_at"`
+	BoardedAt       time.Time  `json:"boarded_at"`
+	BoardedBy       string     `json:"boarded_by"`
+	BoardedBookings []*Booking `json:"boarded_bookings,omitempty"`
+	CreatedAt       time.Time  `json:"created_at"`
 	UpdatedAt      time.Time `json:"updated_at"`
 }
 
